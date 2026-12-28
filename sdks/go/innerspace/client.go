@@ -9,7 +9,7 @@ const prefix = "/proxy/innerspace/integration"
 // Client calls InnerSpace on one console.
 type Client struct{ API }
 
-// NewLocal connects to a console on your network, such as https://192.168.1.1,
+// NewLocal connects to a console on your network, such as https://unifi.local,
 // with an API key created on that console.
 func NewLocal(baseURL, apiKey string, options ...core.Option) (*Client, error) {
 	transport, err := core.NewLocalTransport(baseURL, prefix, apiKey, options...)

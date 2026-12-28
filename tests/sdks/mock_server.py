@@ -1,12 +1,15 @@
 """A local stand-in for the UniFi API. The fake API key selects the scenario, and every request is recorded."""
 
 import json
+import ssl
+import subprocess
 import threading
 import time
 from collections import defaultdict
 from contextlib import contextmanager
 from email.utils import formatdate
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qsl
 
 from case_server import accept_websocket, send_text
@@ -24,6 +27,30 @@ def error(status, code, message, **headers):
 
 
 HTML = "<html>upstream problem</html>"
+# What a console's own certificate looks like. It is valid for a name only, and lacks what Python 3.13 demands.
+CERTIFICATE = """[req]
+prompt = no
+distinguished_name = name
+x509_extensions = console
+[name]
+CN = unifi.local
+[console]
+keyUsage = digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment, keyCertSign
+extendedKeyUsage = serverAuth, clientAuth, codeSigning, timeStamping
+subjectAltName = DNS:unifi.local, DNS:localhost
+"""
+
+
+def console_certificate(directory: Path) -> Path:
+    """Create a certificate like the one of a console, and return its file. The key is next to it."""
+    version = subprocess.run(["openssl", "version"], capture_output=True, text=True, check=True).stdout  # noqa: S607
+    # OpenSSL adds these two unless told otherwise. LibreSSL does neither.
+    extra = "" if "LibreSSL" in version else "subjectKeyIdentifier = none\nauthorityKeyIdentifier = none\n"
+    config, target = directory / "console.cnf", directory / "console.pem"
+    config.write_text(CERTIFICATE + extra)
+    command = ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-config", config]
+    subprocess.run([*command, "-keyout", target.with_suffix(".key"), "-out", target], capture_output=True, check=True)  # noqa: S603
+    return target
 
 
 def respond(scenario, number, query):
@@ -52,6 +79,8 @@ def respond(scenario, number, query):
         case "bad-gateway":
             return 502, {}, HTML
         case "malformed":
+            return 200, {}, "{"
+        case "web-page":
             return 200, {}, HTML
         case "redirect":
             return 302, {"Location": "/stolen"}, ""
@@ -110,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(status)
             for name, value in headers.items():
                 self.send_header(name, value)
-            self.send_header("Content-Type", "text/html" if isinstance(content, str) else "application/json")
+            self.send_header("Content-Type", "text/html" if content == HTML else "application/json")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -124,8 +153,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def serve():
+def serve(certificate: Path | None = None):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    if certificate:
+        context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+        context.load_cert_chain(certificate, certificate.with_suffix(".key"))
+        server.socket = context.wrap_socket(server.socket, server_side=True)
     server.requests = defaultdict(list)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:

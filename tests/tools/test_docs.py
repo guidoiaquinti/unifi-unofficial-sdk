@@ -63,8 +63,8 @@ def test_no_page_states_an_api_version():
         assert not versions & set(re.findall(r"v\d+\.\d+\.\d+", page.read_text())), page
 
 
-def test_setup_names_what_the_workflows_use():
-    guide = (ROOT / "docs" / "owner-setup.md").read_text()
+def test_the_runbook_names_what_the_workflows_use():
+    guide = (ROOT / "docs" / "runbook.md").read_text()
     for name in launch.SECRETS | launch.VARIABLES | launch.ENVIRONMENTS:
         assert name in guide
     workflows = "".join(path.read_text() for path in (ROOT / ".github" / "workflows").iterdir())

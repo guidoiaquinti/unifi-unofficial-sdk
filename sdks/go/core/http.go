@@ -336,6 +336,9 @@ func decode(r *Request, content []byte, contentType string, result any) error {
 		return nil
 	}
 	if err := json.Unmarshal(content, result); err != nil {
+		if strings.HasPrefix(contentType, "text/html") {
+			err = errors.New("the response is a web page, which a console sends if the application is not installed")
+		}
 		return fmt.Errorf("%w: %s %s: %w", ErrDecode, r.Method, r.path.String(), err)
 	}
 	return nil

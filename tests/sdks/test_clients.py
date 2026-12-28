@@ -9,7 +9,7 @@ import tarfile
 import zipfile
 
 import pytest
-from mock_server import HOST, KEY, serve
+from mock_server import HOST, KEY, console_certificate, serve
 from support import HERE, NODE, PYTHON, ROOT, cargo_env, run
 from unifi_sdks.config import load_packages
 from unifi_sdks.package import package
@@ -30,8 +30,11 @@ SCENARIOS = {
             "recovers",
             "bad-gateway",
             "malformed",
+            "web-page",
             "redirect",
             "disconnect",
+            "certificate",
+            "certificate-for-another-name",
         ],
         {"action": "list"},
     ),
@@ -74,7 +77,7 @@ def typescript(work, files, stdin):
     shutil.copy(HERE / "consumers/main.ts", work)
     options = ["--strict", "--module", "nodenext", "--target", "es2023", "--types", "node", "--typeRoots"]
     run(["node", modules / "typescript/bin/tsc", *options, modules / "@types", "main.ts"], work)
-    return run([*NODE, "main.js"], work, stdin=stdin)
+    return run([*NODE, "main.js"], work, stdin=stdin, env={"NODE_EXTRA_CA_CERTS": json.loads(stdin)["ca"]})
 
 
 def go(work, files, stdin):
@@ -109,6 +112,7 @@ def rust(work, files, stdin):
     (work / "Cargo.toml").write_text(
         '[package]\nname = "consumer"\nversion = "0.0.0"\nedition = "2021"\n\n[dependencies]\n'
         f'unifi-unofficial-sdk = {{ path = "{crate}" }}\nserde_json = "1"\n'
+        'reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }\n'
         'futures-util = { version = "0.3", default-features = false }\n'
         'tokio = { version = "1", features = ["macros", "rt"] }\n'
     )
@@ -119,14 +123,23 @@ def rust(work, files, stdin):
 def outcome(request, tmp_path_factory):
     language = request.param
     files = package(ROOT, language, tmp_path_factory.mktemp("dist") / language, version="0.1.0")
-    with serve() as server:
+    certificate = console_certificate(tmp_path_factory.mktemp("certificate"))
+    with serve() as server, serve(certificate) as console:
+        port = console.server_address[1]
+        urls = {
+            "certificate": f"https://localhost:{port}",
+            "certificate-for-another-name": f"https://127.0.0.1:{port}",
+        }
         url = f"http://127.0.0.1:{server.server_address[1]}"
         # A long timeout, so that a busy machine does not change what the other scenarios observe.
-        defaults = {"baseUrl": url, "timeoutMs": 30_000}
-        scenarios = [{"name": name, "apiKey": KEY + name} | defaults | item for name, item in SCENARIOS.items()]
+        scenarios = [
+            {"name": name, "apiKey": KEY + name, "baseUrl": urls.get(name, url), "timeoutMs": 30_000} | item
+            for name, item in SCENARIOS.items()
+        ]
+        task = {"ca": str(certificate), "scenarios": scenarios}
         execute = {"go": go, "python": python, "rust": rust, "typescript": typescript}[language]
-        output = execute(tmp_path_factory.mktemp(language), files, json.dumps({"scenarios": scenarios}))
-        yield language, json.loads(output), server.requests, output
+        output = execute(tmp_path_factory.mktemp(language), files, json.dumps(task))
+        yield language, json.loads(output), server.requests | console.requests, output
 
 
 def failure(result):
@@ -156,9 +169,11 @@ def test_errors(outcome):
     assert failure(results["missing"]) == api_failure("not_found", 404, "not_found")
     assert failure(results["bad-gateway"]) == api_failure("server", 502, trace=None)
     assert "upstream problem" in results["bad-gateway"]["error"]["body"]
-    assert failure(results["malformed"]) == {"kind": "decode"}
+    for name, expected in (("malformed", False), ("web-page", True)):
+        assert failure(results[name]) == {"kind": "decode"}, name
+        assert ("application is not installed" in results[name]["error"]["text"]) == expected, name
     assert failure(results["redirect"]) == api_failure("api", 302, trace=None)
-    for name in ("unauthorized", "forbidden", "missing", "malformed", "redirect"):
+    for name in ("unauthorized", "forbidden", "missing", "malformed", "web-page", "redirect"):
         assert len(requests[name]) == 1, name
 
 
@@ -230,7 +245,15 @@ def test_invalid_input_is_refused_before_sending(outcome):
     for name in names:
         assert failure(results[name]) == {"kind": "configuration"}, name
         assert name not in requests
-    assert set(requests) == set(SCENARIOS) - set(names)
+    assert set(requests) == set(SCENARIOS) - {*names, "certificate-for-another-name"}
+
+
+def test_a_console_certificate_is_trusted_only_for_its_name(outcome):
+    """Each program follows docs/certificates.md."""
+    _, results, requests, _ = outcome
+    assert results["certificate"] | {"debug": ""} == {"ids": ["a"], "debug": ""}
+    assert failure(results["certificate-for-another-name"]) == {"kind": "transport"}
+    assert "certificate-for-another-name" not in requests
 
 
 def test_the_api_key_is_never_shown(outcome):

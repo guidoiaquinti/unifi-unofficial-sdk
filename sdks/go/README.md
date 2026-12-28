@@ -42,13 +42,15 @@ func main() {
 }
 ```
 
-`UNIFI_CONSOLE_URL` is the address of the console, such as `https://192.168.1.1`.
+`UNIFI_CONSOLE_URL` is the address of the console, such as `https://unifi.local`. See **Certificates** below.
 
 - **Services.** Each service is its own package: `network`, `protect`, `mobility`, `innerspace` and `sitemanager`. A program
   contains only the ones it imports.
 - **Cloud.** `network.NewCloud(consoleID, apiKey)` sends the same calls through `api.ui.com`. It needs
   a Site Manager API key, which is not the key you create on the console.
-- **Certificates.** They are always verified. If your console has a private one, pass `core.WithRootCAs(pool)`.
+- **Certificates.** They are always verified. A console usually has its own, valid for the name `unifi.local` but not for its
+  address. [Connect to a console](https://github.com/guidoiaquinti/unifi-unofficial-sdk/blob/main/docs/certificates.md)
+  shows how to trust it with `core.WithRootCAs`.
 - **Errors.** Use `errors.Is(err, core.ErrNotFound)` for the kind of error, and `errors.As` with `*core.APIError` for its details.
 - **Retries.** Reads are repeated a few times after temporary failures. Writes are sent once.
 - **Unknown data.** Fields and values that are newer than this SDK never make a response fail, and are kept.
