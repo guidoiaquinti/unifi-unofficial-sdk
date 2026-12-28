@@ -33,6 +33,6 @@
     "v0.1.0.zip": "49a4b60d6e207c9cf7606fd64119672758aae010436b0bbfc2caf052447ff6c4"
   },
   "notes": "## 0.1.0 (2026-12-28)\n\nFirst release. It covers these official APIs:\n\n- InnerSpace v1.3.23\n- Mobility v1.0.0\n- Network v11.1.65\n- Protect v7.4.119\n- Site Manager v1.0.0\n",
-  "published": false,
+  "published": true,
   "verified": false
 }
