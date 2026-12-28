@@ -1,4 +1,5 @@
 import json
+import ssl
 import sys
 
 from unifi_unofficial_sdk.core import RetryPolicy
@@ -31,7 +32,7 @@ def describe(error):
 
 def open_client(scenario):
     options = {"api_key": scenario["apiKey"], "base_url": scenario["baseUrl"], "timeout": scenario["timeoutMs"] / 1000}
-    options["retry"] = RetryPolicy(base_delay=0.01)
+    options |= {"retry": RetryPolicy(base_delay=0.01), "ssl_context": CONTEXT}
     if scenario["action"] == "stream":
         return Protect.local(**options)
     if scenario["action"] == "stream-cloud":
@@ -58,6 +59,8 @@ def execute(client, action, item, result):
 
 
 task = json.load(sys.stdin)
+CONTEXT = ssl.create_default_context(cafile=task["ca"])
+CONTEXT.verify_flags &= ~ssl.VERIFY_X509_STRICT
 results = {}
 for scenario in task["scenarios"]:
     result = results[scenario["name"]] = {}

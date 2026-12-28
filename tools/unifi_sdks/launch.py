@@ -146,4 +146,4 @@ def check(root: Path, state: State, *, online: bool) -> list[str]:
         f"{marks[step.done]} {step.number}. {' - '.join(filter(None, (step.title, step.detail)))}" for step in steps
     ]
     remaining, unknown = (sum(step.done is value for step in steps) for value in (False, None))
-    return [*lines, "", f"{remaining} steps remain, {unknown} cannot be checked from here. See docs/owner-setup.md."]
+    return [*lines, "", f"{remaining} steps remain, {unknown} cannot be checked from here. See docs/runbook.md."]

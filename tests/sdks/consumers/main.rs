@@ -1,6 +1,7 @@
 use std::{collections::BTreeMap, time::Duration};
 
 use futures_util::StreamExt;
+use reqwest::Certificate;
 use serde_json::{json, Value};
 use unifi_unofficial_sdk::core::{ApiErrorKind, Error, Options, Result, RetryPolicy};
 use unifi_unofficial_sdk::protect::Protect;
@@ -37,10 +38,11 @@ fn describe(error: &Error) -> Value {
     result
 }
 
-async fn execute(scenario: &Value, result: &mut Value) -> Result<()> {
+async fn execute(scenario: &Value, certificate: &Certificate, result: &mut Value) -> Result<()> {
     let text = |name: &str| scenario[name].as_str().unwrap_or_default();
     let options = Options::new(text("apiKey"))
         .base_url(text("baseUrl"))
+        .root_certificate(certificate.clone())
         .timeout(Duration::from_millis(scenario["timeoutMs"].as_u64().unwrap_or_default()))
         .retry(RetryPolicy {
             base_delay: Duration::from_millis(10),
@@ -92,10 +94,11 @@ async fn execute(scenario: &Value, result: &mut Value) -> Result<()> {
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let task: Value = serde_json::from_reader(std::io::stdin())?;
+    let certificate = Certificate::from_pem(&std::fs::read(task["ca"].as_str().unwrap_or_default())?)?;
     let mut results = BTreeMap::new();
     for scenario in task["scenarios"].as_array().ok_or("no scenarios")? {
         let mut result = json!({});
-        if let Err(error) = execute(scenario, &mut result).await {
+        if let Err(error) = execute(scenario, &certificate, &mut result).await {
             result["error"] = describe(&error);
         }
         results.insert(scenario["name"].as_str().unwrap_or_default(), result);

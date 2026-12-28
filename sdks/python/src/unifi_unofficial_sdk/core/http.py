@@ -142,7 +142,10 @@ class Transport:
         try:
             data = response.json()
         except ValueError:
-            raise DecodeError(f"{method} {path}: the response is not valid JSON") from None
+            reason = "the response is not valid JSON"
+            if response.headers.get("Content-Type", "").startswith("text/html"):
+                reason = "the response is a web page, which a console sends if the application is not installed"
+            raise DecodeError(f"{method} {path}: {reason}") from None
         return decode(data) if decode else data
 
     def stream(self, path: str, *, query: Mapping[str, Any] | None = None, decode: Callable[[Any], Any]) -> Stream[Any]:

@@ -68,7 +68,7 @@ The issue is called "… is incomplete". A registry failed after others had succ
 1. Do nothing at first. The next daily run uploads only the missing files, with the same version and content.
 2. To try now, run `gh workflow run release.yml`. During the first release, add `-f first_release=true`.
 3. If it keeps failing, the error in the issue names the registry. Common causes are an outage and a changed or
-   expired trusted publisher ([setup, step 3](owner-setup.md#3-first-release)).
+   expired trusted publisher ([settings](#settings-outside-the-code)).
 
 **"Already published with different content"** means that the registry has this version from somewhere else. Treat it
 as a security incident: turn publishing off, and check the registry's history and account access. When that is
@@ -109,3 +109,42 @@ that package.
 
 Add the language to `stable` in `config/release.toml`. Its next release is `1.0.0`. The automation never does this by
 itself, and it cannot be undone. From then on, additions raise the minor version and breaking changes the major version.
+
+## Settings outside the code
+
+The automation depends on these. `make launch-check` checks most of them, and only reads.
+
+| Setting | Value |
+|---|---|
+| Repository | Public, because jobs without credentials read it anonymously. Auto-merge and deleting merged branches are on |
+| Rules | The files in `.github/rulesets/`. Add one with `gh api --method POST repos/{owner}/{repo}/rulesets --input <file>` |
+| Environments `automation` and `release` | Limited to the branch `main`. No reviewers, because every run would wait for them |
+| GitHub App | Installed on this repository only, without a webhook. It can read and write Contents, Issues and Pull requests |
+| Variable `AUTOMATION_APP_CLIENT_ID` | The client ID of the app |
+| Secret `AUTOMATION_APP_PRIVATE_KEY` | A private key of the app, in the environment `automation` |
+| Trusted publishers on PyPI, npm and crates.io | This repository, the workflow `release.yml` and the environment `release` |
+| Uploads with a token on npm and crates.io | Refused |
+| Variables `AUTO_MERGE` and `PUBLISH` | `on` |
+| Variable `HEARTBEAT_URL` | Optional. An outside monitor that alerts when no request came for two days, because GitHub cannot report that it stopped all schedules |
+
+The app opens the update pull requests, because GitHub does not start other workflows for its own token. It has no part in
+publishing. To replace its key, generate a new one, store it, and delete the old key and the file:
+
+```sh
+gh secret set AUTOMATION_APP_PRIVATE_KEY --env automation < <key file>.pem
+```
+
+## Release a package for the first time
+
+This is needed for a new language, or after a new name in `config/packages.toml`. Do it in one sitting, because an npm
+trusted publisher expires if it does not publish within 2 days.
+
+1. npm and crates.io accept a trusted publisher only for a package that exists. `make placeholders` writes empty packages
+   to `build/placeholders/`. Upload the new one by hand with `npm publish --access public` or `cargo publish`. For
+   crates.io, use a short-lived token with only the `publish-new` scope, and revoke it afterwards. PyPI and Go need no
+   placeholder.
+2. Add the trusted publisher with the values from the table above. On PyPI, add a pending publisher. For npm, run
+   `npm trust github <package> --file release.yml --repo <owner>/<repository> --env release --allow-publish`.
+3. Run `gh workflow run release.yml -f first_release=true`. If a registry fails, fix the cause and run it again. It
+   uploads only what is missing.
+4. Turn off uploads with a token in the settings of the npm package and of the crate.

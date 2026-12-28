@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -35,6 +36,9 @@ var kinds = []struct {
 	{core.ErrPagination, "pagination"},
 	{core.ErrConfiguration, "configuration"},
 }
+
+// roots holds the certificate of the mock console.
+var roots = x509.NewCertPool()
 
 func optional(text string) any {
 	if text == "" {
@@ -87,7 +91,7 @@ func kindOf(event any) string {
 
 func execute(s scenario, result map[string]any) error {
 	options := []core.Option{core.WithCloudURL(s.BaseURL), core.WithTimeout(time.Duration(s.TimeoutMs) * time.Millisecond),
-		core.WithRetry(core.RetryPolicy{MaxRetries: 2, BaseDelay: 10 * time.Millisecond, MaxDelay: time.Second})}
+		core.WithRetry(core.RetryPolicy{MaxRetries: 2, BaseDelay: 10 * time.Millisecond, MaxDelay: time.Second}), core.WithRootCAs(roots)}
 	if strings.HasPrefix(s.Action, "stream") {
 		return stream(s, result, options)
 	}
@@ -126,9 +130,15 @@ func execute(s scenario, result map[string]any) error {
 }
 
 func main() {
-	var task struct{ Scenarios []scenario }
+	var task struct {
+		CA        string
+		Scenarios []scenario
+	}
 	if err := json.NewDecoder(os.Stdin).Decode(&task); err != nil {
 		log.Fatal(err)
+	}
+	if pem, err := os.ReadFile(task.CA); err != nil || !roots.AppendCertsFromPEM(pem) {
+		log.Fatal("no certificate: ", err)
 	}
 	results := map[string]map[string]any{}
 	for _, s := range task.Scenarios {

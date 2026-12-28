@@ -59,6 +59,7 @@ To leave a service out, add it to `ignore_services` in `config/release.toml`. Th
 5. Add its test programs in `tests/sdks/`. The scenarios and expected results are shared by all languages.
 6. Add it to `.github/workflows/ci.yml`, `.github/actions/setup/action.yml` and `.github/dependabot.yml`.
 7. Give existing services the language in the lock: `make sync LANG_TARGET=<language>`.
+8. After the merge, [release the package for the first time](runbook.md#release-a-package-for-the-first-time).
 
 ## Replace a generator
 

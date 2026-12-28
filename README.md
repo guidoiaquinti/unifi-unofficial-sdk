@@ -14,12 +14,13 @@ There is one package per language, and each contains a typed client for all five
 |---|---|
 | Network | A console, directly or through the cloud |
 | Protect | A console, directly or through the cloud |
-| InnerSpace | A console, directly or through the cloud |
+| InnerSpace | A console, directly ([may be refused](docs/compatibility.md#known-limits)) or through the cloud |
 | Mobility | The cloud |
 | Site Manager | The cloud |
 
-Every documented operation is tested against a local mock server in all four languages. Nothing has been tested on
-real hardware. See [compatibility](docs/compatibility.md) for the exact versions and limits.
+Every documented operation is tested against a local mock server in all four languages. On a real console, only reading
+from Network was tested. See [compatibility](docs/compatibility.md) for the exact versions and limits. A console on
+your network usually has its own certificate: see [how to connect to it](docs/certificates.md).
 
 ## Use an SDK
 
@@ -73,7 +74,6 @@ Versions follow Semantic Versioning and are chosen by the tools.
 | Know what is supported and tested | [docs/compatibility.md](docs/compatibility.md) |
 | Understand the design | [docs/architecture.md](docs/architecture.md) |
 | Change something, or add a service or language | [docs/contributing.md](docs/contributing.md) |
-| Launch the project | [docs/owner-setup.md](docs/owner-setup.md) |
 | Run it, or fix a problem | [docs/runbook.md](docs/runbook.md) |
 
 ## License

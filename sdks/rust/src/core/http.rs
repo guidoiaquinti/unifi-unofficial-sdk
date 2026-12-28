@@ -260,7 +260,14 @@ impl Transport {
     pub(crate) async fn fetch<T: DeserializeOwned>(&self, request: Request) -> Result<T> {
         let name = request.name();
         let response = self.send(request, "application/json").await?;
-        serde_json::from_slice(&response.content).map_err(|error| Error::Decode(format!("{name}: {error}")))
+        serde_json::from_slice(&response.content).map_err(|error| {
+            let page = response.content_type.is_some_and(|kind| kind.starts_with("text/html"));
+            Error::Decode(if page {
+                format!("{name}: the response is a web page, which a console sends if the application is not installed")
+            } else {
+                format!("{name}: {error}")
+            })
+        })
     }
 
     pub(crate) async fn download(&self, request: Request) -> Result<Download> {

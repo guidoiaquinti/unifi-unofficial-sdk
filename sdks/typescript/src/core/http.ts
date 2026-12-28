@@ -59,7 +59,7 @@ export interface CloudOptions extends ConnectionOptions {
 
 /** A console on your network. */
 export interface LocalOptions extends ConnectionOptions {
-  /** For example `https://192.168.1.1`. */
+  /** For example `https://unifi.local`. */
   baseUrl: string;
   /** Certificate authority for event streams, in PEM format. For other calls, use `fetch`. */
   ca?: string;
@@ -186,7 +186,10 @@ export class Transport {
     try {
       return JSON.parse(await response.text()) as T;
     } catch {
-      throw new UnifiError("decode", `${spec.method} ${spec.path}: the response is not valid JSON`);
+      const reason = response.headers.get("content-type")?.startsWith("text/html")
+        ? "the response is a web page, which a console sends if the application is not installed"
+        : "the response is not valid JSON";
+      throw new UnifiError("decode", `${spec.method} ${spec.path}: ${reason}`);
     }
   }
 

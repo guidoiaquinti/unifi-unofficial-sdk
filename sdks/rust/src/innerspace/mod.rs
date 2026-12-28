@@ -12,7 +12,7 @@ use crate::core::{Options, Result, Transport};
 const PREFIX: &str = "/proxy/innerspace/integration";
 
 impl Innerspace {
-    /// Connect to a console on your network, such as `https://192.168.1.1`, with an API key created on that console.
+    /// Connect to a console on your network, such as `https://unifi.local`, with an API key created on that console.
     pub fn local(base_url: &str, options: Options) -> Result<Self> {
         Ok(Self {
             transport: Transport::local(base_url, PREFIX, options)?,

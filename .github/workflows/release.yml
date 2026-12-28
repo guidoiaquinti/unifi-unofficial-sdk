@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       first_release:
-        description: Publish the first version of every package. See docs/owner-setup.md, step 3.
+        description: Publish the first version of every package. See docs/runbook.md.
         type: boolean
         default: false
       again:
