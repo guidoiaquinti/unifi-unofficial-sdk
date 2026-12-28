@@ -224,7 +224,9 @@ export class Transport {
         const response = await this.#attempt(url, { method: spec.method, headers, body: body as BodyInit }, options);
         if (response.ok) return response;
         const retryAfter = response.headers.get("retry-after");
-        const failure = apiError(response.status, response.statusText, retryAfter, await response.text());
+        // Programs log errors, so the API key is removed in case the server repeats it.
+        const text = (await response.text()).replaceAll(this.#key, "***");
+        const failure = apiError(response.status, response.statusText, retryAfter, text);
         if (!RETRY_STATUSES.has(response.status) || (failure.retryAfter ?? 0) > MAX_RETRY_AFTER) throw failure;
         delay = Math.max(delay, (failure.retryAfter ?? 0) * 1000);
         error = failure;

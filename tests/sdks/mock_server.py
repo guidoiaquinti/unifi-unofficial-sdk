@@ -27,6 +27,7 @@ def error(status, code, message, **headers):
 
 
 HTML = "<html>upstream problem</html>"
+FLOOD = 64 << 20  # More than the buffers of a connection hold.
 # What a console's own certificate looks like. It is valid for a name only, and lacks what Python 3.13 demands.
 CERTIFICATE = """[req]
 prompt = no
@@ -64,6 +65,8 @@ def respond(scenario, number, query):
             return page(f"p{number}", nextToken="same")
         case "unauthorized":
             return error(401, "unauthorized", "bad key")
+        case "echoed-key":
+            return error(401, "unauthorized", f"no such key: {KEY}{scenario}")
         case "forbidden":
             return error(403, 403, "not yours")
         case "missing":
@@ -102,21 +105,46 @@ def respond_stream(handler, scenario, number):
     handler.close_connection = True
     if scenario == "stream-unauthorized":
         return error(401, "unauthorized", "bad key")
+    if scenario == "stream-echoed-key":
+        return error(401, "unauthorized", f"no such key: {KEY}{scenario}")
     if scenario == "stream-redirect":
         return 302, {"Location": "/stolen"}, ""
+    request = handler.server.requests[scenario][-1]
+    if scenario == "stream-endless-refusal":
+        return refuse_forever(handler, request)
     if scenario == "stream-closed":
         time.sleep(0.6)  # The client stops the stream before this.
     try:
         accept_websocket(handler)
+        if scenario == "stream-flood":
+            message, request["sent"] = json.dumps({"type": "add", "item": {"id": "x" * 65_000}}).encode(), 0
+            while request["sent"] < FLOOD:
+                send_text(handler, message)
+                request["sent"] += len(message)
+            return None
         if number <= 2:
             send_text(handler, json.dumps({"type": "add", "item": {"id": f"event-{number}", "type": "ring"}}).encode())
         if scenario == "stream-quiet":  # Stay open until the client says goodbye, and answer it.
             handler.connection.settimeout(5)
-            handler.server.requests[scenario][-1]["closed"] = bool(handler.rfile.read(1))
+            request["closed"] = bool(handler.rfile.read(1))
             handler.wfile.write(b"\x88\x00")
     except (BrokenPipeError, ConnectionResetError):
         pass  # The client is gone, which the closed stream expects.
     return None
+
+
+def refuse_forever(handler, request):
+    """Send an error whose body does not end. Gives up after ten seconds."""
+    handler.send_response(401)
+    handler.end_headers()
+    start, request["open"] = time.monotonic(), 0
+    try:
+        while request["open"] < 10:
+            handler.wfile.write(b"x")
+            time.sleep(0.05)
+            request["open"] = time.monotonic() - start
+    except (BrokenPipeError, ConnectionResetError):
+        pass  # The client gave up, as it should.
 
 
 class Handler(BaseHTTPRequestHandler):

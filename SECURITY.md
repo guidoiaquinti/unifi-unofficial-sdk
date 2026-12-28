@@ -13,6 +13,8 @@ Report problems in a console, in the UniFi cloud or in the official API to [Ubiq
 - A response that makes an SDK do more than return data or an error.
 - A way to change a published package, or to make the automation publish or merge something it should not.
 
+A server you chose that answers with more data than your program can hold does not count.
+
 ## Supported versions
 
 Only the newest version of each package gets fixes.

@@ -405,7 +405,7 @@ func (t *Transport) attempt(ctx context.Context, r *Request, body []byte, conten
 		return nil, "", t.failure(ctx, limited, r, err)
 	}
 	if response.StatusCode < 200 || response.StatusCode > 299 {
-		return nil, "", apiError(response, content)
+		return nil, "", apiError(response, content, t.key())
 	}
 	return content, response.Header.Get("Content-Type"), nil
 }
@@ -429,7 +429,9 @@ func cause(err error) error {
 	return err
 }
 
-func apiError(response *http.Response, content []byte) error {
+// apiError removes the API key in case the server repeats it, because programs log errors.
+func apiError(response *http.Response, content []byte, key string) error {
+	content = bytes.ReplaceAll(content, []byte(key), []byte("***"))
 	var data map[string]any
 	_ = json.Unmarshal(content, &data)
 	text := func(names ...string) string {

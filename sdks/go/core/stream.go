@@ -74,7 +74,7 @@ func receive(ctx context.Context, t *Transport, r *Request, handle func([]byte) 
 		}
 		if response != nil && response.StatusCode != http.StatusSwitchingProtocols {
 			content, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
-			return apiError(response, content)
+			return apiError(response, content, t.key())
 		}
 		return fmt.Errorf("%w: the event stream did not open: %w", ErrTransport, cause(err))
 	}

@@ -7,7 +7,6 @@ as compatible. Only additions are compatible. Packages are parsed, never run.
 
 import ast
 import json
-import os
 import re
 import subprocess
 import tarfile
@@ -15,7 +14,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from .config import CARGO_SETTINGS
+from .config import CARGO_SETTINGS, without_token
 from .errors import ToolError
 from .policy import Change
 
@@ -44,7 +43,7 @@ def parents(name: str) -> list[str]:
 
 def run(command: list[object], cwd: Path, env: dict[str, str] | None = None) -> str:
     result = subprocess.run(  # noqa: S603
-        [str(part) for part in command], cwd=cwd, env=os.environ | (env or {}), capture_output=True, text=True
+        [str(part) for part in command], cwd=cwd, env=without_token() | (env or {}), capture_output=True, text=True
     )
     if result.returncode:
         raise ToolError(f"{command[0]} could not read the public API:\n{result.stderr[-3000:]}")

@@ -1,6 +1,10 @@
 """The API comparison must call every removal and every change breaking, and only plain additions compatible."""
 
+import sys
+
 import pytest
+from unifi_sdks import package as package_module
+from unifi_sdks import surface as surface_module
 from unifi_sdks.config import ROOT
 from unifi_sdks.package import package
 from unifi_sdks.policy import severity_of
@@ -171,3 +175,12 @@ def test_raising_the_oldest_supported_version_is_breaking(tmp_path, language):
 def test_go_module_paths():
     assert module_path("example.com/sdk", "1.9.0") == "example.com/sdk"
     assert module_path("example.com/sdk", "2.0.0") == "example.com/sdk/v2"
+
+
+@pytest.mark.parametrize("module", [package_module, surface_module])
+def test_compilers_do_not_get_the_token(module, tmp_path, monkeypatch):
+    """They run code of dependencies, and a release has GitHub's token to read pull requests."""
+    monkeypatch.setenv("GH_TOKEN", "secret")
+    monkeypatch.setenv("GITHUB_TOKEN", "secret")
+    program = "import os; print([os.getenv(name) for name in ('GH_TOKEN', 'GITHUB_TOKEN')])"
+    assert module.run([sys.executable, "-c", program], tmp_path).strip() == "[None, None]"

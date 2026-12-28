@@ -5,7 +5,6 @@ leftover files, and equal sources give equal packages.
 """
 
 import hashlib
-import os
 import shutil
 import subprocess
 import tempfile
@@ -13,7 +12,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-from .config import load_packages
+from .config import load_packages, without_token
 from .errors import ToolError
 from .stamp import UNRELEASED, stamp
 from .surface import unpack
@@ -25,7 +24,7 @@ NOT_CONTENT = {"Cargo.lock", "WHEEL", "RECORD"}
 
 
 def run(command: list[str], cwd: Path) -> str:
-    env = os.environ | {"SOURCE_DATE_EPOCH": EPOCH}
+    env = without_token() | {"SOURCE_DATE_EPOCH": EPOCH}
     result = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True)  # noqa: S603
     if result.returncode:
         raise ToolError(f"{' '.join(command)} failed:\n{result.stdout[-2000:]}{result.stderr[-4000:]}")

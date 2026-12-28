@@ -40,3 +40,15 @@ text = "Event streams no longer follow redirects, which could send the API key t
 [[note]]
 packages = ["python"]
 text = "Every client has an asynchronous twin, for example `AsyncNetwork`, for programs that use `asyncio`."
+
+[[note]]
+packages = ["go", "python", "rust", "typescript"]
+text = "Errors no longer contain the API key if the server repeats it in its answer."
+
+[[note]]
+packages = ["typescript"]
+text = "Event streams stop reading while the program is busy. Before, waiting events could fill the memory."
+
+[[note]]
+packages = ["typescript"]
+text = "Opening an event stream no longer hangs if the server refuses it with an answer that does not end."
