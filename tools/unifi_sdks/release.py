@@ -100,8 +100,7 @@ def no_gate(root: Path, language: str) -> None:
 def run_tests(root: Path, language: str) -> None:
     """Test the exact code that is about to be released. Two changes can each pass their checks and still fail
     together, and the default branch is not tested again before a release."""
-    options = ["tests/sdks", "-k", language, "--deselect", "tests/sdks/test_simulation.py"]
-    if output := sdk_tests.run_tests(root, *options, minutes=TEST_MINUTES):
+    if output := sdk_tests.run_tests(root, "tests/sdks", "-k", language, minutes=TEST_MINUTES):
         raise ToolError(f"the {language} package fails its tests:\n{output[-3000:]}")
 
 

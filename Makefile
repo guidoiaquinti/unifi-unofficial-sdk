@@ -8,10 +8,10 @@ CLI := uv run python -m unifi_sdks
 FILTERS := $(if $(SERVICE),--service $(SERVICE)) $(if $(LANG_TARGET),--language $(LANG_TARGET))
 PYTEST := uv run pytest -q -p no:cacheprovider -n $(WORKERS) --dist loadgroup
 # With a service, only the contract tests apply, because the others do not belong to one service.
-SDK_TESTS := $(if $(SERVICE),tests/sdks/test_contracts.py --service $(SERVICE),tests/sdks --deselect tests/sdks/test_simulation.py)
+SDK_TESTS := $(if $(SERVICE),tests/sdks/test_contracts.py --service $(SERVICE),tests/sdks)
 
-.PHONY: help bootstrap discover sync generate lint test-tools test-sdks test-version test coverage verify package footprint audit lint-workflows \
-	release-plan release-dry-run simulate-update launch-check placeholders demo
+.PHONY: help bootstrap sync generate lint test-tools test-sdks test-version test coverage verify package audit lint-workflows \
+	release-plan simulate-update launch-check placeholders demo
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 20
@@ -23,9 +23,6 @@ bootstrap: ## Install dependencies, download the locked contracts and generate e
 	cd sdks/rust && cargo fetch --quiet --locked
 	$(CLI) restore
 	$(CLI) generate
-
-discover: ## Compare the live official index with the lock
-	$(CLI) discover
 
 sync: ## Lock the current official contracts
 	$(CLI) sync $(FILTERS)
@@ -70,9 +67,6 @@ verify: lint lint-workflows test coverage ## Everything a pull request must pass
 package: ## Build the publishable files into dist/
 	$(CLI) package $(if $(LANG_TARGET),--language $(LANG_TARGET))
 
-footprint: ## Measure package size, import time and code per service
-	$(CLI) footprint
-
 audit: ## Measure the locked contracts, as JSON
 	@$(CLI) audit
 
@@ -80,7 +74,7 @@ release-plan: ## Say what the next release run would do, using the real state br
 	$(CLI) state-open
 	$(CLI) release-prepare
 
-release-dry-run simulate-update: ## Run the whole loop on fixtures, with local registries
+simulate-update: ## Run the whole loop on fixtures, with local registries
 	@$(MAKE) --no-print-directory -j 2 simulate-changes simulate-failures
 
 simulate-%:
