@@ -128,8 +128,7 @@ class Forge:
         return self.git("commit-tree", tree, *parent, "-F", "-", data=message.encode())
 
     def committable(self, paths: list[str]) -> list[str]:
-        """Drop paths that .gitignore excludes. Before redistribution is settled, that is everything derived
-        from a contract."""
+        """Drop paths that .gitignore excludes."""
         if not paths:
             return []
         command = ["git", "check-ignore", "--no-index", "--stdin", "-z"]

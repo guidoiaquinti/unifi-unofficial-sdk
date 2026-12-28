@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import placeholder
-from .config import LANGUAGES, Packages, load_packages, load_policy
+from .config import LANGUAGES, Packages, load_packages
 from .errors import ToolError
 from .forge import GitHubForge
 from .registries import Registries, get, index_path
@@ -24,14 +24,6 @@ class Step:
     title: str
     done: bool | None  # None: cannot be checked from here
     detail: str = ""
-
-
-def permission(root: Path) -> list[Step]:
-    granted = load_policy(root).permission == "granted"
-    steps = [Step(1, "Settle redistribution of the contracts and generated code", granted, "config/release.toml")]
-    ignored = "specs/raw/" in (root / ".gitignore").read_text()
-    detail = "remove the block about official contracts from .gitignore, then commit specs/ and sdks/"
-    return [*steps, Step(1, "Commit contracts and generated code", granted and not ignored, detail)]
 
 
 def examples(packages: Packages) -> list[str]:
@@ -55,9 +47,9 @@ def names(root: Path, online: bool) -> list[Step]:
     packages = load_packages(root)
     example = examples(packages)
     detail = f"config/packages.toml still has example values: {', '.join(example)}" if example else ""
-    steps = [Step(2, "Choose the public names", not example, detail)]
+    steps = [Step(1, "Choose the public names", not example, detail)]
     if not online or example:
-        return [*steps, Step(2, "Check that the names are free", None, "needs the final names and a connection")]
+        return [*steps, Step(1, "Check that the names are free", None, "needs the final names and a connection")]
     for language, registry in {"python": "PyPI", "rust": "crates.io", "typescript": "npm"}.items():
         free, detail = True, ""
         try:
@@ -65,7 +57,7 @@ def names(root: Path, online: bool) -> list[Step]:
                 free, detail = None, "it exists; continue only if it is yours"
         except ToolError as error:
             free, detail = None, str(error)
-        steps.append(Step(2, f"{packages.names[language]} is free on {registry}", free, detail))
+        steps.append(Step(1, f"{packages.names[language]} is free on {registry}", free, detail))
     return steps
 
 
@@ -88,9 +80,9 @@ def listed(root: Path, *command: str) -> set[str] | None:
 
 def accounts(root: Path, online: bool) -> list[Step]:
     if not re.search(r"github\.com", origin(root)):
-        return [Step(3, "Create the GitHub repository and push", False, "this checkout has no GitHub remote")]
+        return [Step(2, "Create the GitHub repository and push", False, "this checkout has no GitHub remote")]
     if not online:
-        return [Step(3, "Check the GitHub settings", None, "run without --offline")]
+        return [Step(2, "Check the GitHub settings", None, "run without --offline")]
     found = {
         "secrets": (SECRETS, listed(root, "secret", "list", "--env", "automation", "--json", "name")),
         "variables": (VARIABLES, listed(root, "variable", "list", "--json", "name")),
@@ -107,7 +99,7 @@ def accounts(root: Path, online: bool) -> list[Step]:
     for title, (wanted, present) in found.items():
         done = None if present is None else wanted <= present
         detail = "gh could not read them" if present is None else f"missing: {', '.join(sorted(wanted - present))}"
-        steps.append(Step(3, f"GitHub {title}", done, "" if done else detail))
+        steps.append(Step(2, f"GitHub {title}", done, "" if done else detail))
     return steps
 
 
@@ -123,8 +115,8 @@ def releases(root: Path, state: State, online: bool) -> list[Step]:
     missing = [x for x in LANGUAGES if not any(item.verified for item in state.releases(x))]
     unverified = f"no verified release yet: {', '.join(missing)}" if missing else ""
     return [
-        Step(4, "Upload the placeholders for npm and crates.io", done, detail),
-        Step(4, "Publish the first release of each package", not missing, unverified),
+        Step(3, "Upload the placeholders for npm and crates.io", done, detail),
+        Step(3, "Publish the first release of each package", not missing, unverified),
     ]
 
 
@@ -138,13 +130,12 @@ def switches(root: Path, online: bool) -> list[Step]:
             except (ToolError, OSError):
                 value = False
         detail = "" if value else f"gh variable set {name} --body on" + (", after one full cycle" if number else "")
-        steps.append(Step(5, f"Turn on {title}", value if value is not None else False, detail))
+        steps.append(Step(4, f"Turn on {title}", value if value is not None else False, detail))
     return steps
 
 
 def check(root: Path, state: State, *, online: bool) -> list[str]:
     steps = [
-        *permission(root),
         *names(root, online),
         *accounts(root, online),
         *releases(root, state, online),

@@ -305,8 +305,6 @@ def go_files(archive: Path) -> dict[str, bytes]:
 def allowed(root: Path, at: Registries, switch: str) -> None:
     """Stop unless the owner allowed public releases."""
     if at.public:
-        if load_policy(root).permission != "granted":
-            raise ToolError("config/release.toml: redistribution is undecided, so nothing may be published")
         if switch != "on":
             raise ToolError("the PUBLISH switch is off")
         if "example" in json.dumps(load_packages(root).names) + load_packages(root).repository:

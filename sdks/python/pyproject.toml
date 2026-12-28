@@ -14,7 +14,7 @@ classifiers = ["Typing :: Typed"]
 [tool.hatch.version]
 path = "src/unifi_unofficial_sdk/_version.py"
 
-# Generated code is ignored by git until redistribution is approved, but it belongs in local builds.
+# A build contains the generated code even if git ignores it.
 [tool.hatch.build]
 ignore-vcs = true
 

@@ -50,7 +50,6 @@ def test_severity_order_and_windows():
 
 def test_default_configuration():
     policy = load_policy()
-    assert policy.permission == "undecided"
     assert policy.stable == ()
     assert set(load_packages().names) == set(LANGUAGES)
 

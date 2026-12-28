@@ -1,55 +1,25 @@
 # Owner setup
 
-These five steps need a person, once. Afterwards the project runs by itself. `make launch-check` says which steps
+These four steps need a person, once. Afterwards the project runs by itself. `make launch-check` says which steps
 remain, and it only reads.
 
 The GitHub commands follow GitHub's documentation, but have not been run against a real repository yet. You need the
 `gh` command, signed in as an administrator of the repository.
 
-## 1. Permission
-
-Ubiquiti's [terms of service](https://www.ui.com/legal/termsofservice/) restrict redistributing or adapting its
-"Content" without written permission. It is unclear whether that covers the API contracts and code generated from
-them. This is a legal question that this project cannot answer. Ask Ubiquiti, and consider asking a lawyer.
-
-Questions to send:
-
-1. May we store unmodified copies of the OpenAPI documents from `developer.ui.com` in a public repository?
-2. May we publish client libraries, generated from those documents, on GitHub, PyPI, npm, crates.io and the Go module
-   proxy? They contain operation paths, type and field names, and version numbers.
-3. May those libraries be under the MIT license? If not, which terms apply to the generated parts?
-4. May the libraries include your descriptions and examples? They currently do not.
-5. May we use "UniFi" in package names and descriptions, together with a statement that the project is independent?
-6. May an automated job read the API index and the contracts twice a day? Is there a preferred address or limit?
-
-Until you have an answer:
-
-- `config/release.toml` says `redistribution = "undecided"`, and every public release is refused.
-- `.gitignore` keeps contracts and generated code out of commits. The lock files hold only hashes and addresses.
-- `patches/`, the documentation and the tests name some individual endpoints. Decide if that is acceptable
-  before you make the repository public.
-
-When you may publish:
-
-1. Set `redistribution = "granted"`, and write down who allowed it, when and where in `docs/decisions/`.
-2. Remove the block about official contracts from `.gitignore`.
-3. Run `make bootstrap`, then commit `specs/` and `sdks/`.
-4. Correct the license section in `README.md`.
-
-## 2. Names
+## 1. Names
 
 The repository and all packages are called `unifi-unofficial-sdk`. The name was free on PyPI, npm and crates.io on
 27 December 2026. Only an upload reserves it, so run `make launch-check` again before the first release.
 
 Ubiquiti's [terms of service](https://www.ui.com/legal/termsofservice/) do not allow using its trademarks without written
-consent, and "unofficial" does not change that. Question 5 above asks for it. After the first release, a new name means a
-new package for every user.
+consent, and "unofficial" does not change that. See [decision 0003](decisions/0003-contracts-in-the-repository.md). After
+the first release, a new name means a new package for every user.
 
 To change the name, edit `config/packages.toml` and the install commands in `README.md`. `make test-tools` fails if they
 differ. The Go name is the repository address without `https://`, followed by `/sdks/go`. The names that users import are
 in the sources.
 
-## 3. Accounts and GitHub settings
+## 2. Accounts and GitHub settings
 
 **Registries.** Create accounts on PyPI, npm and crates.io, with two-factor authentication.
 
@@ -100,9 +70,9 @@ Open Settings > Rules afterwards, and check that each rule matches the branch or
 that alerts when a request stays away for two days, and save its address:
 `gh variable set HEARTBEAT_URL --repo "$REPO" --body <address>`.
 
-Run `make launch-check` again. Step 3 should be complete.
+Run `make launch-check` again. Step 2 should be complete.
 
-## 4. First release
+## 3. First release
 
 The workflow publishes only with OIDC, so GitHub never holds a registry token. npm and crates.io accept that only for a
 package that exists. You therefore upload an empty version `0.0.0` to both once, from your own computer. It stays
@@ -137,7 +107,7 @@ Do this step in one sitting, because an npm trusted publisher expires if it does
 4. **Refuse tokens.** When the release is complete, choose "Require two-factor authentication and disallow tokens" in the
    npm package settings, and turn on trusted-publishing-only mode in the crate's settings.
 
-## 5. Turn it on
+## 4. Turn it on
 
 ```sh
 gh variable set AUTO_MERGE --repo "$REPO" --body on

@@ -19,7 +19,7 @@ NAMES = {"rust": "some-sdk", "typescript": "@someone/some-sdk"}
 
 @pytest.fixture
 def root(tmp_path):
-    """A checkout whose owner has chosen names and settled the permission."""
+    """A checkout whose owner has chosen names."""
     root = tmp_path / "root"
     shutil.copytree(ROOT / "config", root / "config")
     shutil.copy(ROOT / "LICENSE", root)
@@ -33,8 +33,6 @@ python = "some-sdk"
 rust = "{NAMES["rust"]}"
 typescript = "{NAMES["typescript"]}"
 """)
-    policy = root / "config" / "release.toml"
-    policy.write_text(re.sub(r'(?m)^redistribution = ".*"', 'redistribution = "granted"', policy.read_text()))
     return root
 
 
@@ -127,19 +125,12 @@ def test_placeholders_say_what_they_are(root, tmp_path):
         assert "not affiliated with" in text
 
 
-@pytest.mark.parametrize(
-    ("file", "old", "new", "match"),
-    [
-        ("release.toml", '= "granted"', '= "undecided"', "redistribution is undecided"),
-        ("packages.toml", "@someone/", "@example/", "example names"),
-    ],
-)
-def test_no_placeholder_before_the_owner_has_decided(root, tmp_path, file, old, new, match):
-    path = root / "config" / file
+def test_no_placeholder_before_the_owner_has_chosen_names(root, tmp_path):
+    path = root / "config" / "packages.toml"
     text = path.read_text()
-    assert text.count(old) == 1
-    path.write_text(text.replace(old, new))
-    with pytest.raises(ToolError, match=match):
+    assert text.count("@someone/") == 1
+    path.write_text(text.replace("@someone/", "@example/"))
+    with pytest.raises(ToolError, match="example names"):
         placeholder.write(root, tmp_path / "out")
     assert not (tmp_path / "out").exists()
 
@@ -151,16 +142,16 @@ def test_launch_check_asks_for_the_placeholders(root, tmp_path, monkeypatch):
     def lines(text):
         return [line for line in launch.check(root, State.load(tmp_path / "state"), online=True) if text in line]
 
-    assert lines("placeholders")[0].startswith("[ ] 4.")
+    assert lines("placeholders")[0].startswith("[ ] 3.")
     assert "make placeholders" in lines("placeholders")[0]
     assert all(line.startswith("[x]") for line in lines("is free"))
     assert [line.rsplit(" ", 1)[1] for line in lines("is free")] == ["PyPI", "crates.io", "npm"]
     present |= {"npm", "crates"}
-    assert lines("placeholders")[0].startswith("[x] 4.")
+    assert lines("placeholders")[0].startswith("[x] 3.")
     # Whether an existing package is the owner's own cannot be seen from here.
     assert [line[:3] for line in lines("is free")] == ["[x]", "[?]", "[?]"]
 
 
 def test_launch_check_cannot_see_the_placeholders_offline(root, tmp_path):
     lines = launch.check(root, State.load(tmp_path / "state"), online=False)
-    assert any(line.startswith("[?] 4.") and "placeholders" in line for line in lines)
+    assert any(line.startswith("[?] 3.") and "placeholders" in line for line in lines)

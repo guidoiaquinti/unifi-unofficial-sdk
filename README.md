@@ -53,7 +53,7 @@ To reach the same console through the cloud, replace the constructor with
 You need [uv](https://docs.astral.sh/uv/), Go, Node.js and Rust. No console, account or API key is involved.
 
 ```sh
-make bootstrap   # install dependencies, download the official contracts and generate the clients
+make bootstrap   # install dependencies and generate the clients
 make demo        # run one program in all four languages against a local mock console
 ```
 
@@ -79,7 +79,6 @@ Versions follow Semantic Versioning and are chosen by the tools. Before 1.0, a n
 
 ## License
 
-The original code in this repository is available under the [MIT license](LICENSE). The official API contracts
-belong to Ubiquiti, and this project does not grant rights to them. Until redistribution is settled, neither the
-contracts nor the code generated from them are part of this repository. `make bootstrap` creates both on your
-computer.
+The original code in this repository is available under the [MIT license](LICENSE). The official API contracts in
+`specs/raw/` are unmodified copies that belong to Ubiquiti. This project does not grant rights to them
+([decision 0003](docs/decisions/0003-contracts-in-the-repository.md)).

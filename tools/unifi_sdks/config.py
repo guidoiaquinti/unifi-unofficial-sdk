@@ -49,7 +49,6 @@ def load_packages(root: Path = ROOT) -> Packages:
 
 @dataclass(frozen=True)
 class Policy:
-    permission: str
     initial: str
     stable: tuple[str, ...]
     confirm_hours: float
@@ -66,7 +65,6 @@ def load_policy(root: Path = ROOT) -> Policy:
     data = read(root, "release.toml")
     limits = data["limits"]
     policy = Policy(
-        data["permission"]["redistribution"],
         data["versions"]["initial"],
         tuple(data["versions"]["stable"]),
         limits["confirm_breaking_after_hours"],
@@ -78,8 +76,6 @@ def load_policy(root: Path = ROOT) -> Policy:
         tuple(data["overrides"]["accept"]),
         tuple(data["overrides"]["ignore_services"]),
     )
-    if policy.permission not in ("undecided", "granted"):
-        raise ToolError('config/release.toml: redistribution must be "undecided" or "granted"')
     if set(policy.actions) != {"fix", "added", "breaking"} or set(policy.actions.values()) - {"publish", "hold"}:
         raise ToolError('config/release.toml: set fix, added and breaking to "publish" or "hold"')
     if unknown := set(policy.stable) - set(LANGUAGES):

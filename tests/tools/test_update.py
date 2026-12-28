@@ -463,7 +463,7 @@ def test_an_unforeseen_contract_holds_only_its_service(project, place, value):
 
 
 def test_ignored_files_stay_out_of_public_commits(project):
-    """Before redistribution is settled, a pull request holds hashes and nothing derived from a contract."""
+    """If git ignores contracts and generated code, a pull request holds only hashes."""
     ignore = project.root / ".gitignore"
     ignore.write_text(ignore.read_text() + "specs/raw/\nsdks/**/generated/\n**/zz_generated_*\n")
     fixture.git(project.root, "rm", "-r", "-q", "--cached", "specs/raw", "sdks")

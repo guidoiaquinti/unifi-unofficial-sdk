@@ -1,10 +1,5 @@
 # Release policy. The automation reads this file and never changes it.
 
-[permission]
-# "undecided" blocks every public release. Set to "granted" once redistribution of the contracts and of
-# code generated from them is settled. See docs/owner-setup.md, step 1.
-redistribution = "undecided"
-
 [versions]
 initial = "0.1.0"
 # Languages whose next release may be 1.0.0. This is always the owner's decision.

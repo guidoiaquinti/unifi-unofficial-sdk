@@ -68,7 +68,7 @@ The issue is called "… is incomplete". A registry failed after others had succ
 1. Do nothing at first. The next daily run uploads only the missing files, with the same version and content.
 2. To try now, run `gh workflow run release.yml`. During the first release, add `-f first_release=true`.
 3. If it keeps failing, the error in the issue names the registry. Common causes are an outage and a changed or
-   expired trusted publisher ([setup, step 4](owner-setup.md#4-first-release)).
+   expired trusted publisher ([setup, step 3](owner-setup.md#3-first-release)).
 
 **"Already published with different content"** means that the registry has this version from somewhere else. Treat it
 as a security incident: turn publishing off, and check the registry's history and account access. When that is

@@ -305,7 +305,7 @@ def test_a_release_contains_what_was_merged_and_tested(project):
     assert (plan.action, plan.reason) == ("failed", "the tests fail")
 
 
-def test_public_registries_need_every_permission(project):
+def test_public_registries_need_the_switch_and_real_names(project):
     _, out = project.plan("python", START, first=True)
 
     def refused(match, switch):
@@ -315,8 +315,6 @@ def test_public_registries_need_every_permission(project):
     refused("PUBLISH switch is off", "")
     project.edit("config/packages.toml", '"https://github.com/guidoiaquinti/', '"https://github.com/example/')
     refused("example names", "on")
-    project.edit("config/release.toml", '"granted"', '"undecided"')
-    refused("redistribution is undecided", "on")
     assert project.state().latest("python") is None
 
 

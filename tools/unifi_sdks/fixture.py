@@ -1,7 +1,6 @@
 """A disposable repository built from small, original fixture contracts, and an upstream that can change.
 
-The copy has redistribution set to granted, so it behaves like the repository after launch. It is a git
-repository of its own in a temporary directory and has no remote.
+The copy is a git repository of its own in a temporary directory and has no remote.
 """
 
 import copy
@@ -65,11 +64,8 @@ def create(source: Path, target: Path, upstream: Upstream) -> Path:
     copy_repository(source, target)
     for name in ("specs", "patches"):
         shutil.rmtree(target / name, ignore_errors=True)
-    config = target / "config" / "release.toml"
-    config.write_text(config.read_text().replace('redistribution = "undecided"', 'redistribution = "granted"'))
     ignore = target / ".gitignore"
-    kept = ignore.read_text().split("# Official contracts")[0]
-    ignore.write_text(kept + "sdks/rust/target\nsdks/typescript/node_modules\n")
+    ignore.write_text(ignore.read_text() + "sdks/rust/target\nsdks/typescript/node_modules\n")
     lock, index = Lock(target), upstream.index()
     for slug in load_services(target):
         lock.add(
