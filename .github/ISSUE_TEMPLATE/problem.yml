@@ -1,0 +1,55 @@
+name: Report a problem
+description: An SDK does not do what you expect.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        This page is public. **Remove API keys, addresses, IDs and device names** from everything you paste. If the
+        problem is about security, [report it privately](https://github.com/guidoiaquinti/unifi-unofficial-sdk/security/advisories/new).
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options: [Go, Python, Rust, TypeScript, None of them]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: 0.1.2
+    validations:
+      required: true
+  - type: input
+    id: operation
+    attributes:
+      label: Service and operation
+      placeholder: Network, client.sites.list
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options: [Directly to the console, Through the UniFi cloud, I have not connected]
+    validations:
+      required: true
+  - type: input
+    id: console
+    attributes:
+      label: Console and application version
+      description: The console shows both under Settings. Leave this empty for Site Manager and Mobility.
+      placeholder: UniFi OS 5.1.37, Network 11.1.65
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the whole error message. API errors also have a trace ID.
+    validations:
+      required: true
+  - type: textarea
+    id: program
+    attributes:
+      label: The shortest program that shows it
+      render: text

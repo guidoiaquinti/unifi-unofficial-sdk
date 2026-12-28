@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/guidoiaquinti/unifi-unofficial-sdk/security/advisories/new
+    about: Only the maintainers can read it.
+  - name: Get help with a console or a UniFi application
+    url: https://help.ui.com
+    about: This project is not affiliated with Ubiquiti and cannot help with their products.

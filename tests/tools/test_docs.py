@@ -11,6 +11,7 @@ from unifi_sdks.lock import Lock
 PAGES = [
     ROOT / "README.md",
     ROOT / "SECURITY.md",
+    ROOT / ".github" / "pull_request_template.md",
     *(ROOT / "docs").glob("*.md"),
     *(ROOT / "docs" / "decisions").glob("*.md"),
     *(ROOT / "sdks" / language / "README.md" for language in LANGUAGES),
