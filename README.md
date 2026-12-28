@@ -6,8 +6,7 @@ Typed SDKs for the official UniFi APIs in Go, Python, Rust and TypeScript, kept 
 > installations programmatically. We are not affiliated with, endorsed by or supported by Ubiquiti. Ubiquiti and UniFi
 > are trademarks of Ubiquiti Inc.
 
-**Status:** not published yet, so the install commands below do not work yet. What is left to do is in
-[docs/owner-setup.md](docs/owner-setup.md).
+**Status:** published, starting with version 0.1.0 on 28 December 2026. Before 1.0, a new minor version can break code.
 
 There is one package per language, and each contains a typed client for all five services:
 
@@ -24,12 +23,12 @@ real hardware. See [compatibility](docs/compatibility.md) for the exact versions
 
 ## Use an SDK
 
-| Language | Install | Needs | Guide | Example |
-|---|---|---|---|---|
-| Go | `go get github.com/guidoiaquinti/unifi-unofficial-sdk/sdks/go` | Go 1.26 | [Go](sdks/go/README.md) | [main.go](examples/go/main.go) |
-| Python | `pip install unifi-unofficial-sdk` | Python 3.11 | [Python](sdks/python/README.md) | [devices.py](examples/python/devices.py) |
-| Rust | `cargo add unifi-unofficial-sdk` | Rust 1.88 | [Rust](sdks/rust/README.md) | [devices.rs](examples/rust/devices.rs) |
-| TypeScript | `npm install unifi-unofficial-sdk` | Node.js 22 | [TypeScript](sdks/typescript/README.md) | [devices.ts](examples/typescript/devices.ts) |
+| Language | Install | Package | Needs | Guide | Example |
+|---|---|---|---|---|---|
+| Go | `go get github.com/guidoiaquinti/unifi-unofficial-sdk/sdks/go` | [pkg.go.dev](https://pkg.go.dev/github.com/guidoiaquinti/unifi-unofficial-sdk/sdks/go) | Go 1.26 | [Go](sdks/go/README.md) | [main.go](examples/go/main.go) |
+| Python | `pip install unifi-unofficial-sdk` | [PyPI](https://pypi.org/project/unifi-unofficial-sdk/) | Python 3.11 | [Python](sdks/python/README.md) | [devices.py](examples/python/devices.py) |
+| Rust | `cargo add unifi-unofficial-sdk` | [crates.io](https://crates.io/crates/unifi-unofficial-sdk) | Rust 1.88 | [Rust](sdks/rust/README.md) | [devices.rs](examples/rust/devices.rs) |
+| TypeScript | `npm install unifi-unofficial-sdk` | [npm](https://www.npmjs.com/package/unifi-unofficial-sdk) | Node.js 22 | [TypeScript](sdks/typescript/README.md) | [devices.ts](examples/typescript/devices.ts) |
 
 ```python
 import os
@@ -67,7 +66,7 @@ the clients again, tests them, works out whether users' code can break, and open
 request merges by itself if every check passes. A release then updates only the packages that changed. When
 something is wrong, the affected service stays on its last good version and an issue explains why.
 
-Versions follow Semantic Versioning and are chosen by the tools. Before 1.0, a new minor version can break code.
+Versions follow Semantic Versioning and are chosen by the tools.
 
 | To | Read |
 |---|---|
