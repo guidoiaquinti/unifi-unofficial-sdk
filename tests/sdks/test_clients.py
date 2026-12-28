@@ -63,9 +63,14 @@ def python(work, files, stdin):
 
 
 def typescript(work, files, stdin):
-    modules = ROOT / "sdks" / "typescript" / "node_modules"
+    sdk = ROOT / "sdks" / "typescript"
+    modules = sdk / "node_modules"
     (work / "package.json").write_text('{"name": "consumer", "private": true, "type": "module"}')
-    run(["npm", "install", "--silent", "--offline", "--no-audit", "--no-fund", "--ignore-scripts", files[0]], work)
+    # `npm ci` caches the locked files, but not the lists of versions that npm needs to resolve a range offline.
+    locked = json.loads((sdk / "package-lock.json").read_text())["packages"]
+    packages = {path: item for path, item in locked.items() if path and not item.get("dev")}
+    (work / "package-lock.json").write_text(json.dumps({"lockfileVersion": 3, "packages": {"": {}} | packages}))
+    run(["npm", "install", "--offline", "--no-audit", "--no-fund", "--ignore-scripts", files[0]], work)
     shutil.copy(HERE / "consumers/main.ts", work)
     options = ["--strict", "--module", "nodenext", "--target", "es2023", "--types", "node", "--typeRoots"]
     run(["node", modules / "typescript/bin/tsc", *options, modules / "@types", "main.ts"], work)
