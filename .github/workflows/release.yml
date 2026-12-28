@@ -94,6 +94,12 @@ jobs:
         if: hashFiles('build/release/*/files/*') != ''
         with:
           subject-path: build/release/*/files/*
+      # PyPI shows only proofs in its own format. This writes one next to each file, and uv uploads it.
+      - uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
+        if: hashFiles('build/release/python/files/*') != ''
+        continue-on-error: true # Only the Python package needs it. Without the proofs, that package reports an issue.
+        with:
+          paths: build/release/python/files/*
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: crates
         continue-on-error: true # Only the Rust package needs it. Without a token, that package reports an issue.

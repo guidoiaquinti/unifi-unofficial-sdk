@@ -24,3 +24,5 @@ Each GitHub release has the package files, with a proof of where they were built
 ```sh
 gh attestation verify <file> --repo guidoiaquinti/unifi-unofficial-sdk
 ```
+
+npm and PyPI show such a proof too, except for the first two versions on PyPI.

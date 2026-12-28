@@ -118,7 +118,7 @@ on, additions raise the minor version and breaking changes the major version.
 | Repository | Public, because jobs without credentials read it anonymously. Auto-merge and deleting merged branches are on |
 | Rules | The files in `.github/rulesets/`. Add one with `gh api --method POST repos/{owner}/{repo}/rulesets --input <file>` |
 | Environments `automation` and `release` | Limited to the branch `main`. No reviewers, because every run would wait for them |
-| Actions | Only from GitHub, `astral-sh/setup-uv` and `rust-lang/crates-io-auth-action`, and only pinned to a commit. The default token can only read |
+| Actions | Only from GitHub, `astral-sh/setup-uv`, `astral-sh/attest-action` and `rust-lang/crates-io-auth-action`, and only pinned to a commit. The default token can only read |
 | Dependency graph and Dependabot alerts | On. Without the graph, the check `dependencies` fails with "Forbidden" and blocks every merge |
 | Other security settings | Private vulnerability reports, Dependabot security updates, secret scanning, and push protection are on |
 | Releases | Immutable, so nobody can change the files or the tag of a published release |

@@ -27,6 +27,7 @@ class Registry(ThreadingHTTPServer):
         self.crates: dict[str, list[dict]] = {}
         self.reject: list[str] = []  # substrings of file names whose next upload fails
         self.uploads: list[str] = []
+        self.attestations: dict[str, list] = {}  # by file name, for PyPI
 
     @property
     def url(self) -> str:
@@ -128,11 +129,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         """PyPI's upload form."""
         kind = f"Content-Type: {self.headers['Content-Type']}\r\n\r\n".encode()
-        for part in message_from_bytes(kind + self.body()).get_payload():
-            if part.get_filename():
-                status, text = self.server.store("pypi", part.get_filename(), part.get_payload(decode=True))
-                return self.reply(status, text, "text/plain")
-        return self.reply(400)
+        parts = message_from_bytes(kind + self.body()).get_payload()
+        fields = {part.get_param("name", header="content-disposition"): part for part in parts}
+        if "content" not in fields:
+            return self.reply(400)
+        name = fields["content"].get_filename()
+        status, text = self.server.store("pypi", name, fields["content"].get_payload(decode=True))
+        if status == 200 and "attestations" in fields:
+            self.server.attestations[name] = json.loads(fields["attestations"].get_payload(decode=True))
+        return self.reply(status, text, "text/plain")
 
     def do_PUT(self):
         if self.path == "/crates/api/v1/crates/new":

@@ -146,6 +146,48 @@ def test_an_interrupted_release_keeps_its_version_and_files(project):
     assert len(project.server.uploads) == 2
 
 
+def attest(out):
+    """What the release workflow does between `prepare` and `publish`."""
+    for file in list((out / "python" / "files").iterdir()):
+        proof = {"version": 1, "verification_material": {}, "envelope": {"statement": file.name}}
+        file.with_name(f"{file.name}.publish.attestation").write_text(json.dumps(proof))
+
+
+def test_pypi_receives_the_attestation_of_each_file(project):
+    """An interrupted release continues in another run, which has only the files of the GitHub release."""
+    _, out = project.plan("python", START, first=True)
+    attest(out)
+    project.server.reject = [".tar.gz"]
+    release.publish(project.root, project.state(), project.forge, out, project.at)
+    _, later = project.plan("python", START + DAY)
+    release.publish(project.root, project.state(), project.forge, later, project.at)
+    names = [f"{DIST}-py3-none-any.whl", f"{DIST}.tar.gz"]
+    assert project.server.uploads == names
+    found = {
+        name: [item["envelope"]["statement"] for item in items] for name, items in project.server.attestations.items()
+    }
+    assert found == {name: [name] for name in names}
+
+
+def test_a_public_python_release_needs_an_attestation_for_each_file(project):
+    _, out = project.plan("python", START, first=True)
+
+    def record():
+        release.record(project.root, project.state(), project.forge, out, "python", Registries())
+
+    with pytest.raises(ToolError, match="no attestation"):
+        record()
+    attest(out)
+    files = out / "python" / "files"
+    (files / "other.publish.attestation").write_text("{}")
+    with pytest.raises(ToolError, match="do not match the checksums"):
+        record()
+    (files / "other.publish.attestation").unlink()
+    assert project.state().latest("python") is None
+    record()
+    assert project.state().latest("python").version == "0.1.0"
+
+
 def test_changed_files_and_outdated_plans_are_refused(project):
     plan, out = project.plan("python", START, first=True)
     wheel = next((out / "python" / "files").glob("*.whl"))
