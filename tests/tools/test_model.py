@@ -120,8 +120,15 @@ def test_discriminated_parent_becomes_a_union_and_variants_keep_every_field(raw)
 def test_operations_get_predictable_names_and_pagination(raw):
     listing, single = model(raw).operations
     assert (listing.group, listing.name, listing.pagination.style) == ("rules", "list", "offset")
+    assert listing.pagination.largest == 200
     assert (single.group, single.name, single.pagination) == ("rules", "get", None)
     assert derive_operation_id("GET", "/v1/cameras/{id}/ptz") == "getCamerasByIdPtz"
+
+
+@pytest.mark.parametrize("maximum", [None, "200); evil(", True, 0, 1.5])
+def test_an_unusable_page_size_is_ignored(raw, maximum):
+    raw["paths"]["/v1/rules"]["get"]["parameters"][1]["schema"]["maximum"] = maximum
+    assert model(raw).operations[0].pagination.largest is None
 
 
 def test_descriptions_are_omitted_by_default_and_cleaned_when_enabled(raw):

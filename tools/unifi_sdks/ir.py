@@ -91,6 +91,8 @@ class Pagination:
     style: str  # token, offset
     item: Type
     total: str | None = None  # the field that holds the number of matches
+    # The most items per page, which iterators ask for. Comparisons leave it out, because callers do not see it.
+    largest: int | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -392,7 +394,7 @@ class Builder:
 
     def operation(self, method: str, path: str, item: dict, operation: dict) -> Operation:
         op_id = operation["operationId"]
-        params = []
+        params, largest = [], None
         for param in [*item.get("parameters", []), *operation.get("parameters", [])]:
             param = resolve(self.doc, param["$ref"]) if "$ref" in param else param
             kind, _ = self.type_of(self.one_or_many(param.get("schema", {})), f"{op_id}.{param['name']}")
@@ -402,6 +404,8 @@ class Builder:
                 )
                 kind = Prim("string")
             required = bool(param.get("required")) or param["in"] == "path"
+            if param["name"] == "limit" and kind == Prim("integer") and not required:
+                largest = self.resolved(param["schema"]).get("maximum")
             params.append(Param(param["name"], param["in"], kind, required, self.text(param)))
         if {p.wire for p in params if p.location == "path"} != set(re.findall(r"\{([^}]+)\}", path)):
             raise NormalizeError(f"{method} {path}: path parameters do not match the path")
@@ -434,7 +438,7 @@ class Builder:
             body,
             bool(request.get("required")),
             response,
-            self.pagination(params, response),
+            self.pagination(params, response, largest),
             path.startswith(self.streams) if self.streams else False,
             self.text(operation, "summary"),
         )
@@ -458,7 +462,7 @@ class Builder:
                 return Prim("bytes") if content else None
         return None
 
-    def pagination(self, params: list[Param], response: Type | None) -> Pagination | None:
+    def pagination(self, params: list[Param], response: Type | None, largest: object) -> Pagination | None:
         page = self.types.get(response.name) if isinstance(response, Ref) else None
         if not isinstance(page, Object):
             return None
@@ -470,7 +474,9 @@ class Builder:
             return Pagination("token", fields["data"].item)
         if "offset" in query and "offset" in fields:
             total = next((name for name in ("totalCount", "total") if name in fields), None)
-            return Pagination("offset", fields["data"].item, total)
+            # The number becomes source code, so nothing else may pass.
+            usable = type(largest) is int and largest > 0
+            return Pagination("offset", fields["data"].item, total, largest if usable else None)
         return None
 
     def operation_name(self, method: str, path: str, response: Type | None) -> tuple[str, str]:

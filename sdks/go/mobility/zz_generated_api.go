@@ -64,6 +64,9 @@ func (a *DevicesAPI) All(ctx context.Context, workspaceID string, params *Device
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.List(ctx, workspaceID, &p)
 		if err != nil {
@@ -126,6 +129,9 @@ func (a *DevicesAPI) AllClients(ctx context.Context, deviceID string, workspaceI
 		var p DevicesListClientsParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.ListClients(ctx, deviceID, workspaceID, &p)

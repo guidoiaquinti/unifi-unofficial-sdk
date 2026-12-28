@@ -143,7 +143,9 @@ class AclRulesApi:
     ) -> Iterator[AclRuleObject]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -273,7 +275,9 @@ class ClientsApi:
     ) -> Iterator[ClientOverview]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -340,7 +344,10 @@ class CountriesApi:
     ) -> Iterator[CountryDefinition]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(filter=filter, limit=limit, offset=cursor, timeout=timeout), total="totalCount"
+            lambda cursor: self.list(
+                filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
+            total="totalCount",
         )
 
 
@@ -376,7 +383,9 @@ class DeviceTagsApi:
     ) -> Iterator[DeviceTag]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -413,7 +422,9 @@ class DevicesApi:
     ) -> Iterator[AdoptedDeviceOverview]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -546,7 +557,9 @@ class DnsApi:
     ) -> Iterator[DnsPolicy]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_policies(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_policies(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -644,7 +657,9 @@ class DpiApi:
     ) -> Iterator[DpiApplication]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_applications(filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_applications(
+                filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -674,7 +689,9 @@ class DpiApi:
     ) -> Iterator[DpiCategory]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_categories(filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_categories(
+                filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -711,7 +728,9 @@ class FirewallApi:
     ) -> Iterator[FirewallPolicy]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_policies(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_policies(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -865,7 +884,9 @@ class FirewallApi:
     ) -> Iterator[FirewallZone]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_zones(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_zones(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -981,7 +1002,9 @@ class HotspotApi:
     ) -> Iterator[HotspotGuest]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_guests(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_guests(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -1089,7 +1112,9 @@ class HotspotApi:
     ) -> Iterator[HotspotVoucherDetails]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_vouchers(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_vouchers(
+                site_id, filter=filter, limit=1000 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -1190,7 +1215,9 @@ class NetworksApi:
     ) -> Iterator[NetworkOverview]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -1305,7 +1332,10 @@ class PendingDevicesApi:
     ) -> Iterator[DevicePendingAdoption]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(filter=filter, limit=limit, offset=cursor, timeout=timeout), total="totalCount"
+            lambda cursor: self.list(
+                filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
+            total="totalCount",
         )
 
 
@@ -1341,7 +1371,9 @@ class RadiusApi:
     ) -> Iterator[RadiusProfileOverview]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_profiles(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_profiles(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -1376,7 +1408,10 @@ class SitesApi:
     ) -> Iterator[SiteOverview]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(filter=filter, limit=limit, offset=cursor, timeout=timeout), total="totalCount"
+            lambda cursor: self.list(
+                filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
+            total="totalCount",
         )
 
 
@@ -1412,7 +1447,9 @@ class SwitchingApi:
     ) -> Iterator[LagDetails]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_lags(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_lags(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -1460,7 +1497,7 @@ class SwitchingApi:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
             lambda cursor: self.list_mc_lag_domains(
-                site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
             ),
             total="totalCount",
         )
@@ -1508,7 +1545,9 @@ class SwitchingApi:
     ) -> Iterator[SwitchStack]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_switch_stacks(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_switch_stacks(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -1560,7 +1599,9 @@ class TrafficMatchingListsApi:
     ) -> Iterator[TrafficMatchingList]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -1660,7 +1701,9 @@ class VpnApi:
     ) -> Iterator[VpnServerOverview]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_servers(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_servers(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 
@@ -1693,7 +1736,7 @@ class VpnApi:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
             lambda cursor: self.list_site_to_site_tunnels(
-                site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
             ),
             total="totalCount",
         )
@@ -1729,7 +1772,8 @@ class WansApi:
     ) -> Iterator[WanOverview]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(site_id, limit=limit, offset=cursor, timeout=timeout), total="totalCount"
+            lambda cursor: self.list(site_id, limit=200 if limit is None else limit, offset=cursor, timeout=timeout),
+            total="totalCount",
         )
 
 
@@ -1765,7 +1809,9 @@ class WifiApi:
     ) -> Iterator[WifiBroadcastOverview]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_broadcasts(site_id, filter=filter, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_broadcasts(
+                site_id, filter=filter, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="totalCount",
         )
 

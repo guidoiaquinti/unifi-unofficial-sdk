@@ -94,6 +94,7 @@ impl<'a> DevicesApi<'a> {
             let mut params = params.clone();
             let workspace_id = workspace_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(&workspace_id, params).await?;
                 let rest = (page.offset, page.total);
@@ -160,6 +161,7 @@ impl<'a> DevicesApi<'a> {
             let device_id = device_id.clone();
             let workspace_id = workspace_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_clients(&device_id, &workspace_id, params).await?;
                 let rest = (page.offset, page.total);

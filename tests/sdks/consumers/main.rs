@@ -44,18 +44,29 @@ async fn execute(scenario: &Value, certificate: &Certificate, result: &mut Value
         .base_url(text("baseUrl"))
         .root_certificate(certificate.clone())
         .timeout(Duration::from_millis(scenario["timeoutMs"].as_u64().unwrap_or_default()))
-        .retry(RetryPolicy {
-            base_delay: Duration::from_millis(10),
-            ..Default::default()
+        .retry(match scenario["retries"].as_u64() {
+            Some(count) => RetryPolicy {
+                max_retries: count as u32,
+                ..Default::default()
+            },
+            None => RetryPolicy {
+                base_delay: Duration::from_millis(10),
+                ..Default::default()
+            },
         });
     result["debug"] = json!(format!("{options:?}"));
     if text("action").starts_with("stream") {
         let client = match text("action") {
-            "stream" => Protect::local(text("baseUrl"), options)?,
-            _ => Protect::cloud("AB12:34", options)?,
+            "stream-cloud" => Protect::cloud("AB12:34", options)?,
+            _ => Protect::local(text("baseUrl"), options)?,
         };
         result["ids"] = json!([]);
         let mut events = client.subscribe().events();
+        if text("action") == "stream-closed" {
+            let opened = tokio::time::timeout(Duration::from_millis(200), events.next()).await;
+            assert!(opened.is_err(), "the server answers later");
+            return Ok(());
+        }
         while let Some(event) = events.next().await {
             let event = json!(event?);
             result["ids"].as_array_mut().unwrap().push(event["type"].clone());

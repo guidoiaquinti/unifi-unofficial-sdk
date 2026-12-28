@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import random
 import ssl
-import time
+import threading
 from collections.abc import Callable, Iterator, Mapping
 from typing import TYPE_CHECKING, Any, Generic, Self, TypeVar
 
@@ -43,33 +43,36 @@ class Stream(Generic[T]):
         self._retry = retry
         self._decode = decode
         self._socket: ClientConnection | None = None
-        self._closed = False
+        self._closed = threading.Event()
 
     def __iter__(self) -> Iterator[T]:
         from websockets.exceptions import ConnectionClosed
 
         failures = 0
-        while not self._closed:
+        while not self._closed.is_set():
             error: UnifiError
             try:
                 self._socket = self._connect()
+                if self._closed.is_set():  # while it was connecting
+                    return
                 for message in self._socket:
                     failures = 0
                     yield self._decode(self._parse(message))
                 error = TransportError("the server closed the event stream")
-            except ConnectionClosed:
-                error = TransportError("the event stream was interrupted")
+            except ConnectionClosed as cause:
+                error = TransportError(f"the event stream was interrupted: {cause}")
             except _Refused as refused:
                 error = refused.error
-                if not refused.retry:
+                if not refused.retry and not self._closed.is_set():
                     raise error from None
             finally:
                 self._disconnect()
-            if self._closed:
+            if self._closed.is_set():
                 return
             if failures >= self._retry.max_retries:
                 raise error
-            time.sleep(random.uniform(0, min(self._retry.max_delay, self._retry.base_delay * 2**failures)))  # noqa: S311
+            delay = random.uniform(0, min(self._retry.max_delay, self._retry.base_delay * 2**failures))  # noqa: S311
+            self._closed.wait(delay)
             failures += 1
 
     def _connect(self) -> ClientConnection:
@@ -95,7 +98,8 @@ class Stream(Generic[T]):
         except TimeoutError:
             raise _Refused(RequestTimeoutError("the event stream did not open in time"), True) from None
         except (OSError, InvalidHandshake) as cause:
-            raise _Refused(TransportError(f"the event stream did not open: {type(cause).__name__}"), True) from None
+            text = f"the event stream did not open: {cause or type(cause).__name__}"
+            raise _Refused(TransportError(text), True) from None
 
     @staticmethod
     def _parse(message: str | bytes) -> Any:
@@ -111,7 +115,7 @@ class Stream(Generic[T]):
 
     def close(self) -> None:
         """Stop the stream. This may be called from another thread."""
-        self._closed = True
+        self._closed.set()
         self._disconnect()
 
     def __enter__(self) -> Self:

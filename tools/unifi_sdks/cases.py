@@ -187,6 +187,12 @@ def iterator_case(op: Operation, case: Case) -> Case:
     return replace(case, operation=case.operation + "#all", query=query, response=page, expected=items)
 
 
+def largest_page_case(case: Case, largest: int) -> Case:
+    """The same iteration when the caller does not choose a page size."""
+    query = [(name, str(largest) if name == "limit" else value) for name, value in case.query]
+    return replace(case, args=case.args | {"limit": None}, query=query)
+
+
 def build_cases(service: Service) -> list[Case]:
     cases = []
     for op in service.operations:
@@ -197,6 +203,8 @@ def build_cases(service: Service) -> list[Case]:
             cases.append(case)
             if op.pagination:
                 cases.append(iterator_case(op, case))
+                if op.pagination.largest:
+                    cases.append(largest_page_case(cases[-1], op.pagination.largest))
             calls = sum(other.operation == case.operation for other in cases)
             if wanted <= sampler.seen or calls >= MAX_CASES:
                 break

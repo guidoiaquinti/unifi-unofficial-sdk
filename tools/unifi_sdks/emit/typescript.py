@@ -152,7 +152,10 @@ class Emitter:
         out += f"  {method}({', '.join([*args, f'params: {params} = {{}}', 'options?: RequestOptions'])}): "
         out += f"AsyncGenerator<{self.hint(op.pagination.item, 'types.')}, void, undefined> {{\n"
         out += f"    return iterate{pascal(op.pagination.style)}((cursor) => this.{name}("
-        call = [*(names[p.wire] for p in path), f"{{ ...params, {fields[cursor]}: cursor }}", "options"]
+        limit = (
+            f"{fields['limit']}: params.{fields['limit']} ?? {op.pagination.largest}, " if op.pagination.largest else ""
+        )
+        call = [*(names[p.wire] for p in path), f"{{ ...params, {limit}{fields[cursor]}: cursor }}", "options"]
         total = f", {literal(op.pagination.total)}" if op.pagination.total else ""
         return out + f"{', '.join(call)}){total});\n  }}\n"
 

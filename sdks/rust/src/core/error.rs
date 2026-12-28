@@ -69,7 +69,7 @@ impl fmt::Display for Error {
                 error.code.iter().try_for_each(|code| write!(f, " (code {code})"))
             }
             Self::Timeout(text) => write!(f, "{text}: no response in time"),
-            Self::Transport(text) => write!(f, "{text}: the request could not be completed"),
+            Self::Transport(text) => write!(f, "no response: {text}"),
             Self::Decode(text) => write!(f, "invalid response: {text}"),
             Self::Pagination(text) => f.write_str(text),
         }

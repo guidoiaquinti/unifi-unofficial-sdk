@@ -1,6 +1,7 @@
 import json
 import ssl
 import sys
+import threading
 
 from unifi_unofficial_sdk.core import RetryPolicy
 from unifi_unofficial_sdk.core import errors as e
@@ -32,8 +33,10 @@ def describe(error):
 
 def open_client(scenario):
     options = {"api_key": scenario["apiKey"], "base_url": scenario["baseUrl"], "timeout": scenario["timeoutMs"] / 1000}
-    options |= {"retry": RetryPolicy(base_delay=0.01), "ssl_context": CONTEXT}
-    if scenario["action"] == "stream":
+    retries = scenario.get("retries")
+    options |= {"retry": RetryPolicy(max_retries=retries) if retries else RetryPolicy(base_delay=0.01)}
+    options |= {"ssl_context": CONTEXT}
+    if scenario["action"] in ("stream", "stream-closed"):
         return Protect.local(**options)
     if scenario["action"] == "stream-cloud":
         return Protect.cloud(console_id="AB12:34", **options)
@@ -47,7 +50,10 @@ def execute(client, action, item, result):
             result["ids"].append(host.id)
     elif action.startswith("stream"):
         result["ids"] = []
-        for event in client.subscribe.events():
+        events = client.subscribe.events()
+        if action == "stream-closed":
+            threading.Timer(0.2, events.close).start()
+        for event in events:
             result["ids"].append(event.type)
     elif action == "devices":
         client.devices.list(host_ids=["a", "b&c"])

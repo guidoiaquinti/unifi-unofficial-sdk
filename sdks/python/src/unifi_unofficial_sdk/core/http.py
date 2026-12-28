@@ -171,7 +171,7 @@ class Transport:
             except httpx.TimeoutException:
                 error = RequestTimeoutError(f"{method} {path}: no response within {timeout} seconds")
             except httpx.TransportError as cause:
-                error = TransportError(f"{method} {path}: {type(cause).__name__}")
+                error = TransportError(f"{method} {path}: {cause or type(cause).__name__}")
             else:
                 if response.is_success:
                     return response

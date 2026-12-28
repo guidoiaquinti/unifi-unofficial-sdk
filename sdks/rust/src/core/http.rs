@@ -1,4 +1,5 @@
 use std::{
+    error::Error as StdError,
     fmt,
     time::{Duration, SystemTime},
 };
@@ -170,7 +171,7 @@ impl Transport {
                 .fold(reqwest::Client::builder(), reqwest::ClientBuilder::add_root_certificate)
                 .redirect(redirect::Policy::none())
                 .build()
-                .map_err(|_| configuration("the HTTP client could not be created"))?,
+                .map_err(|error| configuration(&format!("the HTTP client could not be created: {}", cause(&error))))?,
         };
         Ok(Self {
             base,
@@ -222,15 +223,18 @@ impl Transport {
             .header(header::SEC_WEBSOCKET_KEY, &key)
             .send();
         let opening = async {
-            let response = response.await.map_err(|_| Error::Transport(request.name()))?;
+            let response = response.await.map_err(|error| failure(&error, request))?;
             if response.status() != StatusCode::SWITCHING_PROTOCOLS {
                 return Err(read_error(response, request).await);
             }
             let accept = response.headers().get(header::SEC_WEBSOCKET_ACCEPT);
             if accept.map(header::HeaderValue::as_bytes) != Some(derive_accept_key(key.as_bytes()).as_bytes()) {
-                return Err(Error::Transport(request.name()));
+                return Err(Error::Transport(format!(
+                    "{}: the WebSocket handshake is not valid",
+                    request.name()
+                )));
             }
-            response.upgrade().await.map_err(|_| Error::Transport(request.name()))
+            response.upgrade().await.map_err(|error| failure(&error, request))
         };
         tokio::time::timeout(self.timeout, opening)
             .await
@@ -345,8 +349,17 @@ fn failure(error: &reqwest::Error, request: &Request) -> Error {
     if error.is_timeout() {
         Error::Timeout(request.name())
     } else {
-        Error::Transport(request.name())
+        Error::Transport(format!("{}: {}", request.name(), cause(error)))
     }
+}
+
+/// The innermost error says what went wrong. The outermost one contains the whole address.
+fn cause(error: &reqwest::Error) -> String {
+    let mut inner = error.source();
+    while let Some(next) = inner.and_then(StdError::source) {
+        inner = Some(next);
+    }
+    inner.map_or_else(|| "the request could not be completed".into(), ToString::to_string)
 }
 
 fn header_text(response: &reqwest::Response, name: header::HeaderName) -> Option<String> {

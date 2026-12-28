@@ -80,14 +80,15 @@ impl State<'_> {
             let config = WebSocketConfig::default().max_message_size(Some(MAX_MESSAGE));
             self.socket = Some(WebSocketStream::from_raw_socket(upgraded, Role::Client, Some(config)).await);
         }
-        let interrupted = || Error::Transport("the event stream was interrupted".into());
-        let socket = self.socket.as_mut().ok_or_else(interrupted)?;
+        let interrupted = |reason: &str| Error::Transport(format!("the event stream was interrupted: {reason}"));
+        let socket = self.socket.as_mut().ok_or_else(|| interrupted("not connected"))?;
         loop {
             match socket.next().await {
                 Some(Ok(Message::Text(text))) => return Ok(text.as_bytes().to_vec()),
                 Some(Ok(Message::Binary(data))) => return Ok(data.to_vec()),
                 Some(Ok(Message::Ping(_) | Message::Pong(_) | Message::Frame(_))) => {}
-                Some(Ok(Message::Close(_)) | Err(_)) | None => return Err(interrupted()),
+                Some(Err(error)) => return Err(interrupted(&error.to_string())),
+                Some(Ok(Message::Close(_))) | None => return Err(interrupted("the server closed it")),
             }
         }
     }
