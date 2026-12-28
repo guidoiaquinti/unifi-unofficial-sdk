@@ -10,7 +10,14 @@ from urllib.parse import quote
 
 from .ir import Enum, ListOf, MapOf, Object, Operation, Param, Prim, Ref, Service, Type, Union
 
-SCALARS = {"string": "text é/?", "integer": 7, "number": 1.5, "boolean": True, "any": {"nested": [1, None, "x"]}}
+NUMBER = 90.42225290942383  # a fast but inexact JSON parser changes the last digit
+SCALARS = {
+    "string": "text é/?",
+    "integer": 7,
+    "number": NUMBER,
+    "boolean": True,
+    "any": {"nested": [1, None, "x", NUMBER]},
+}
 UNKNOWN = {"futureField": {"kept": [1, None]}}
 MAX_CASES = 300
 MAX_ITEMS = 25
