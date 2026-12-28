@@ -122,7 +122,8 @@ The automation depends on these. `make launch-check` checks most of them, and on
 | Rules | The files in `.github/rulesets/`. Add one with `gh api --method POST repos/{owner}/{repo}/rulesets --input <file>` |
 | Environments `automation` and `release` | Limited to the branch `main`. No reviewers, because every run would wait for them |
 | Actions | Only from GitHub, `astral-sh/setup-uv` and `rust-lang/crates-io-auth-action`, and only pinned to a commit. The default token can only read |
-| Security | Private vulnerability reports, Dependabot alerts and updates, secret scanning, and push protection are on |
+| Dependency graph and Dependabot alerts | On. Without the graph, the check `dependencies` fails with "Forbidden" and blocks every merge |
+| Other security settings | Private vulnerability reports, Dependabot security updates, secret scanning, and push protection are on |
 | Releases | Immutable, so nobody can change the files or the tag of a published release |
 | GitHub App | Installed on this repository only, without a webhook. It can read and write Contents, Issues and Pull requests |
 | Variable `AUTOMATION_APP_CLIENT_ID` | The client ID of the app |
