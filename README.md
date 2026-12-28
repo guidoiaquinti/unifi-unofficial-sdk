@@ -75,6 +75,7 @@ Versions follow Semantic Versioning and are chosen by the tools.
 | Understand the design | [docs/architecture.md](docs/architecture.md) |
 | Change something, or add a service or language | [docs/contributing.md](docs/contributing.md) |
 | Run it, or fix a problem | [docs/runbook.md](docs/runbook.md) |
+| Report a vulnerability | [SECURITY.md](SECURITY.md) |
 
 ## License
 

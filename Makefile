@@ -10,7 +10,7 @@ PYTEST := uv run pytest -q -p no:cacheprovider -n $(WORKERS) --dist loadgroup
 # With a service, only the contract tests apply, because the others do not belong to one service.
 SDK_TESTS := $(if $(SERVICE),tests/sdks/test_contracts.py --service $(SERVICE),tests/sdks --deselect tests/sdks/test_simulation.py)
 
-.PHONY: help bootstrap discover sync generate lint test-tools test-sdks test-version test coverage verify package footprint audit \
+.PHONY: help bootstrap discover sync generate lint test-tools test-sdks test-version test coverage verify package footprint audit lint-workflows \
 	release-plan release-dry-run simulate-update launch-check placeholders demo
 
 help: ## List the targets
@@ -33,13 +33,16 @@ sync: ## Lock the current official contracts
 generate: ## Regenerate clients from the locked contracts
 	$(CLI) generate $(FILTERS)
 
-lint: ## Check the tools, the handwritten code and the workflows
+lint: ## Check the tools and the handwritten code
 	uv run ruff check .
 	uv run ruff format --check .
 	test -z "$$(gofmt -l sdks/go tools/surface)"
 	cd sdks/go && go vet ./...
 	cd sdks/rust && cargo fmt --check && cargo clippy --quiet --all-targets --locked -- -D warnings
-	actionlint .github/workflows/*.yml
+
+lint-workflows: ## Check the workflows for mistakes and security problems
+	actionlint
+	uv run zizmor --quiet --persona=pedantic .
 
 test-tools: ## Test the generator and the automation
 	$(PYTEST) tests/tools
@@ -62,7 +65,7 @@ test: $(if $(SERVICE)$(LANG_TARGET),,test-tools) test-sdks ## Run the tests that
 coverage: ## Write build/compatibility.md. Fails if an operation is missing or untested
 	$(CLI) coverage
 
-verify: lint test coverage ## Everything a pull request must pass, except the simulation
+verify: lint lint-workflows test coverage ## Everything a pull request must pass, except the simulation
 
 package: ## Build the publishable files into dist/
 	$(CLI) package $(if $(LANG_TARGET),--language $(LANG_TARGET))

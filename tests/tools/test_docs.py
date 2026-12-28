@@ -10,6 +10,7 @@ from unifi_sdks.lock import Lock
 
 PAGES = [
     ROOT / "README.md",
+    ROOT / "SECURITY.md",
     *(ROOT / "docs").glob("*.md"),
     *(ROOT / "docs" / "decisions").glob("*.md"),
     *(ROOT / "sdks" / language / "README.md" for language in LANGUAGES),
@@ -36,7 +37,7 @@ def test_links_and_commands(page):
     source = (ROOT / "tools" / "unifi_sdks" / "__main__.py").read_text()
     assert set(re.findall(r"-m unifi_sdks ([a-z-]+)", text)) <= set(re.findall(r'add\("([a-z-]+)"', source))
     workflows = {path.name for path in (ROOT / ".github" / "workflows").iterdir()}
-    assert set(re.findall(r"\b([a-z]+\.yml)\b", text)) <= workflows | {"action.yml", "dependabot.yml"}
+    assert set(re.findall(r"\b([a-z-]+\.yml)\b", text)) <= workflows | {"action.yml", "dependabot.yml"}
 
 
 def test_readme_matches_the_configuration():

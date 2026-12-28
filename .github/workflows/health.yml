@@ -17,11 +17,12 @@ concurrency:
 
 jobs:
   check:
+    name: check
     permissions:
       actions: write # keeps the schedules enabled
       contents: write # the heartbeat on the state branch
-      issues: write
-      pull-requests: read
+      issues: write # reports what stalled
+      pull-requests: read # finds updates that wait too long
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -29,11 +30,13 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.14.0"
           enable-cache: false
       - run: |
+          gh auth setup-git
           uv run --no-project --python 3.13 python -m unifi_sdks state-open
           uv run --no-project --python 3.13 python -m unifi_sdks health | tee -a "$GITHUB_STEP_SUMMARY"
         env:

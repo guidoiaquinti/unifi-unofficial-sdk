@@ -375,6 +375,11 @@ def test_health(project):
     assert "heartbeat.json" in fixture.git(project.root, "ls-tree", "--name-only", "automation-state")
 
 
+def test_every_schedule_is_kept_alive():
+    workflows = (ROOT / ".github" / "workflows").iterdir()
+    assert set(health.WORKFLOWS) == {path.name for path in workflows if "\n  schedule:\n" in path.read_text()}
+
+
 def test_state_writers_do_not_undo_each_other(project):
     one, two = project.state(), project.state()
     one.heartbeat(START)

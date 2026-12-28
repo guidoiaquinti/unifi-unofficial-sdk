@@ -8,7 +8,7 @@ from .outbox import BRANCH
 from .state import State, parse_time
 
 LATE = timedelta(days=2)  # updates and releases run at least once a day
-WORKFLOWS = ("update.yml", "release.yml", "health.yml")
+WORKFLOWS = ("update.yml", "release.yml", "health.yml", "security.yml", "test-gh-workflows.yml")
 QUIET = timedelta(days=45)  # GitHub disables schedules after 60 days without activity
 
 
