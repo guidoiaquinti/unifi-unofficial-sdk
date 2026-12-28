@@ -24,6 +24,7 @@ from .errors import ToolError
 
 AGENT = "unifi-unofficial-sdk-release"
 CRATES_IO = "https://github.com/rust-lang/crates.io-index"
+PROOF = ".publish.attestation"  # PyPI's proof of where a file was built has the name of the file, then this
 
 
 @dataclass(frozen=True)
@@ -79,7 +80,8 @@ def python_published(at: Registries, name: str, version: str, file: Path) -> boo
 
 def python_upload(at: Registries, file: Path) -> None:
     trusted = "always" if at.public else "never"
-    command = ["uv", "publish", "--quiet", "--trusted-publishing", trusted, "--publish-url", at.pypi_upload, str(file)]
+    files = [str(path) for path in (file, file.with_name(file.name + PROOF)) if path.exists()]
+    command = ["uv", "publish", "--quiet", "--trusted-publishing", trusted, "--publish-url", at.pypi_upload, *files]
     run(command, {} if at.public else {"UV_PUBLISH_USERNAME": "local", "UV_PUBLISH_PASSWORD": "local"})
 
 

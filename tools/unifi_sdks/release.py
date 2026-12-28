@@ -25,7 +25,7 @@ from .lock import Lock
 from .outbox import BRANCH
 from .package import checksums, fingerprint, package
 from .policy import Change, fenced, is_open, next_version, severity_of
-from .registries import Registries
+from .registries import PROOF, Registries
 from .registries import publish as upload
 from .smoke import check
 from .state import Release, State, parse_time
@@ -318,7 +318,13 @@ class Outdated(ToolError):
 
 
 def record(
-    root: Path, state: State, forge: Forge, prepared: Path, language: str, started: datetime | None = None
+    root: Path,
+    state: State,
+    forge: Forge,
+    prepared: Path,
+    language: str,
+    at: Registries,
+    started: datetime | None = None,
 ) -> None:
     """Store the finished files and the manifest of one release. From here on the version is fixed.
 
@@ -338,10 +344,16 @@ def record(
     if (release.language, release.name, release.version) != (language, load_packages(root).names[language], version):
         raise ToolError(f"{release.tag}: expected {language} {version}")
     files = sorted((prepared / language / "files").iterdir())
+    # The workflow adds the proofs for PyPI. They are stored too, because an interrupted release continues from there.
+    names = {name + PROOF for name in release.files} if language == "python" else set()
+    proofs = [path for path in files if path.name in names]
+    files = [path for path in files if path not in proofs]
     verify_checksums(release, files)
+    if language == "python" and at.public and len(proofs) != len(files):
+        raise ToolError(f"{release.tag}: no attestation for each file; see `attest-action` in release.yml")
     sums = prepared / language / SUMS
     sums.write_text("".join(f"{digest}  {name}\n" for name, digest in release.files.items()))
-    forge.store_files(release.tag, f"{release.name} {release.version}", [*files, sums])
+    forge.store_files(release.tag, f"{release.name} {release.version}", [*files, *proofs, sums])
     release.published = release.verified = False
     state.save(release)
     forge.save_state(state.root, f"Start {release.tag}", "releases/")
@@ -369,7 +381,7 @@ def publish(
         key = f"release/publish-{language}"
         try:
             if (prepared / language / "release.json").exists():
-                record(root, state, forge, prepared, language, started)
+                record(root, state, forge, prepared, language, at, started)
         except Outdated as error:
             lines.append(f"{language}: skipped, because {error}")
         except Exception as error:  # noqa: BLE001 - one package must not stop the others
