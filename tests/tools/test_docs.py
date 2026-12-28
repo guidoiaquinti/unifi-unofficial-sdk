@@ -43,8 +43,15 @@ def test_readme_matches_the_configuration():
     text = (ROOT / "README.md").read_text()
     names = load_packages(ROOT).names
     commands = {"go": "go get", "python": "pip install", "rust": "cargo add", "typescript": "npm install"}
+    pages = {
+        "go": "https://pkg.go.dev/{}",
+        "python": "https://pypi.org/project/{}/",
+        "rust": "https://crates.io/crates/{}",
+        "typescript": "https://www.npmjs.com/package/{}",
+    }
     for language, command in commands.items():
         assert f"`{command} {names[language]}`" in text
+        assert f"]({pages[language].format(names[language])})" in text
     for config in load_services(ROOT).values():
         assert f"\n| {config.title} |" in text
 
