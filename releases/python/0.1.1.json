@@ -34,6 +34,6 @@
     "unifi_unofficial_sdk-0.1.1.tar.gz": "0badccfe35639c8c7510570354148e068ca248accd96a9ecff0a38b6eb45d0e8"
   },
   "notes": "## 0.1.1 (2026-12-28)\n\n### SDK\n\nInternal changes only.\n\nUnchanged services: InnerSpace v1.3.23, Mobility v1.0.0, Network v11.1.65, Protect v7.4.119, Site Manager v1.0.0.\n",
-  "published": false,
+  "published": true,
   "verified": false
 }
