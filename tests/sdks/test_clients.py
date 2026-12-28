@@ -1,0 +1,235 @@
+"""Install each built package into an empty project and use it against the mock server.
+
+Every language runs the same scenarios and must send the same requests and report the same results.
+"""
+
+import json
+import shutil
+import tarfile
+import zipfile
+
+import pytest
+from mock_server import HOST, KEY, serve
+from support import HERE, NODE, PYTHON, ROOT, cargo_env, run
+from unifi_sdks.config import load_packages
+from unifi_sdks.package import package
+from unifi_sdks.stamp import GO_MODULE
+
+ODD_ID = "a/b ü?#%:1"
+SCENARIOS = {
+    **dict.fromkeys(
+        [
+            "two-pages",
+            "empty-page",
+            "repeated-token",
+            "unauthorized",
+            "forbidden",
+            "rate-limited",
+            "rate-limited-for-an-hour",
+            "unavailable",
+            "recovers",
+            "bad-gateway",
+            "malformed",
+            "redirect",
+            "disconnect",
+        ],
+        {"action": "list"},
+    ),
+    "timeout": {"action": "list", "timeoutMs": 700},
+    "devices": {"action": "devices"},
+    "get": {"action": "get", "id": "h1"},
+    "missing": {"action": "get", "id": "h1"},
+    "path": {"action": "get", "id": ODD_ID},
+    "dot-path": {"action": "get", "id": ".."},
+    "empty-id": {"action": "get", "id": ""},
+    "post": {"action": "query"},
+    "post-unavailable": {"action": "query"},
+    "stream": {"action": "stream"},
+    "stream-unauthorized": {"action": "stream"},
+    "stream-cloud": {"action": "stream-cloud"},
+    "plain-http": {"action": "list", "baseUrl": "http://192.0.2.1"},
+    "url-with-path": {"action": "list", "baseUrl": "https://localhost/other"},
+    "url-with-password": {"action": "list", "baseUrl": "https://user:pass@localhost"},
+    "empty-key": {"action": "list", "apiKey": ""},
+    "broken-key": {"action": "list", "apiKey": KEY + "a\r\nX-Other: 1"},
+}
+
+
+def python(work, files, stdin):
+    wheel = next(path for path in files if path.suffix == ".whl")
+    run(["uv", "venv", "--quiet", "--python", PYTHON, "venv"], work)
+    run(["uv", "pip", "install", "--quiet", "--python", "venv", wheel], work)
+    return run([work / "venv/bin/python", "-I", HERE / "consumers/main.py"], work, stdin=stdin)
+
+
+def typescript(work, files, stdin):
+    modules = ROOT / "sdks" / "typescript" / "node_modules"
+    (work / "package.json").write_text('{"name": "consumer", "private": true, "type": "module"}')
+    run(["npm", "install", "--silent", "--offline", "--no-audit", "--no-fund", "--ignore-scripts", files[0]], work)
+    shutil.copy(HERE / "consumers/main.ts", work)
+    options = ["--strict", "--module", "nodenext", "--target", "es2023", "--types", "node", "--typeRoots"]
+    run(["node", modules / "typescript/bin/tsc", *options, modules / "@types", "main.ts"], work)
+    return run([*NODE, "main.js"], work, stdin=stdin)
+
+
+def go(work, files, stdin):
+    module = load_packages(ROOT).names["go"]
+    proxy = work / "proxy" / module / "@v"
+    proxy.mkdir(parents=True)
+    shutil.copy(files[0], proxy)
+    with zipfile.ZipFile(files[0]) as bundle:
+        (proxy / "v0.1.0.mod").write_bytes(bundle.read(f"{module}@v0.1.0/go.mod"))
+    (proxy / "v0.1.0.info").write_text('{"Version": "v0.1.0"}')
+    env = {
+        "GOPROXY": f"file://{work / 'proxy'},file://{run(['go', 'env', 'GOMODCACHE'], work).strip()}/cache/download",
+        "GOMODCACHE": str(work / "modules"),
+        "GOFLAGS": "-mod=mod -modcacherw",
+        "GOWORK": "off",
+        "GOSUMDB": "off",
+    }
+    (work / "go.mod").write_text(f"module consumer\n\ngo 1.26\n\nrequire {module} v0.1.0\n")
+    (work / "main.go").write_text((HERE / "consumers/main.go").read_text().replace(GO_MODULE, module))
+    return run(["go", "run", "."], work, stdin=stdin, env=env)
+
+
+def rust(work, files, stdin):
+    with tarfile.open(files[0]) as archive:
+        archive.extractall(work, filter="data")
+    crate = files[0].name.removesuffix(".crate")
+    for path in (work / crate).rglob("*"):
+        path.touch()  # Packaged files carry old times, which would make Cargo reuse an earlier build.
+    (work / "src").mkdir()
+    shutil.copy(HERE / "consumers/main.rs", work / "src")
+    shutil.copy(ROOT / "sdks/rust/Cargo.lock", work)
+    (work / "Cargo.toml").write_text(
+        '[package]\nname = "consumer"\nversion = "0.0.0"\nedition = "2021"\n\n[dependencies]\n'
+        f'unifi-unofficial-sdk = {{ path = "{crate}" }}\nserde_json = "1"\n'
+        'futures-util = { version = "0.3", default-features = false }\n'
+        'tokio = { version = "1", features = ["macros", "rt"] }\n'
+    )
+    return run(["cargo", "run", "--quiet"], work, stdin=stdin, env=cargo_env())
+
+
+@pytest.fixture(scope="module", params=["go", "python", "rust", "typescript"])
+def outcome(request, tmp_path_factory):
+    language = request.param
+    files = package(ROOT, language, tmp_path_factory.mktemp("dist") / language, version="0.1.0")
+    with serve() as server:
+        url = f"http://127.0.0.1:{server.server_address[1]}"
+        # A long timeout, so that a busy machine does not change what the other scenarios observe.
+        defaults = {"baseUrl": url, "timeoutMs": 30_000}
+        scenarios = [{"name": name, "apiKey": KEY + name} | defaults | item for name, item in SCENARIOS.items()]
+        execute = {"go": go, "python": python, "rust": rust, "typescript": typescript}[language]
+        output = execute(tmp_path_factory.mktemp(language), files, json.dumps({"scenarios": scenarios}))
+        yield language, json.loads(output), server.requests, output
+
+
+def failure(result):
+    return {name: value for name, value in result["error"].items() if name not in ("text", "body")}
+
+
+def api_failure(kind, status, code=None, trace="trace-1", retry_after=None):
+    return {"kind": kind, "status": status, "code": code, "traceId": trace, "retryAfter": retry_after}
+
+
+def test_pagination(outcome):
+    _, results, requests, _ = outcome
+    assert results["two-pages"]["ids"] == ["a", "b", "c"]
+    assert [request["query"] for request in requests["two-pages"]] == [
+        [("pageSize", "2")],
+        [("nextToken", "t/2 +&"), ("pageSize", "2")],
+    ]
+    assert results["empty-page"]["ids"] == []
+    assert results["repeated-token"]["ids"] == ["p1", "p2"]
+    assert failure(results["repeated-token"]) == {"kind": "pagination"}
+
+
+def test_errors(outcome):
+    _, results, requests, _ = outcome
+    assert failure(results["unauthorized"]) == api_failure("authentication", 401, "unauthorized")
+    assert failure(results["forbidden"]) == api_failure("permission", 403, "403")
+    assert failure(results["missing"]) == api_failure("not_found", 404, "not_found")
+    assert failure(results["bad-gateway"]) == api_failure("server", 502, trace=None)
+    assert "upstream problem" in results["bad-gateway"]["error"]["body"]
+    assert failure(results["malformed"]) == {"kind": "decode"}
+    assert failure(results["redirect"]) == api_failure("api", 302, trace=None)
+    for name in ("unauthorized", "forbidden", "missing", "malformed", "redirect"):
+        assert len(requests[name]) == 1, name
+
+
+def test_retries(outcome):
+    _, results, requests, _ = outcome
+    first, second = requests["rate-limited"]
+    assert results["rate-limited"]["ids"] == ["a"]
+    assert second["time"] - first["time"] >= 1
+    assert results["recovers"]["ids"] == ["a"]
+    assert len(requests["recovers"]) == 2
+    assert failure(results["unavailable"]) == api_failure("server", 503, "unavailable")
+    assert failure(results["timeout"]) == {"kind": "timeout"}
+    assert failure(results["disconnect"]) == {"kind": "transport"}
+    for name in ("unavailable", "bad-gateway", "timeout", "disconnect"):
+        assert len(requests[name]) == 3, name
+
+
+def test_long_waits_are_left_to_the_caller(outcome):
+    _, results, requests, _ = outcome
+    result = failure(results["rate-limited-for-an-hour"])
+    assert 3500 < result.pop("retryAfter") <= 3600
+    assert result["kind"] == "rate_limit"
+    assert len(requests["rate-limited-for-an-hour"]) == 1
+
+
+def test_writes_are_sent_once(outcome):
+    _, results, requests, _ = outcome
+    assert "error" not in results["post"]
+    (request,) = requests["post"]
+    assert request["method"] == "POST"
+    assert request["path"] == "/v1/isp-metrics/5m/query"
+    assert request["body"] == {"sites": [{"hostId": "h", "siteId": "s"}]}
+    assert request["content_type"] == "application/json"
+    assert failure(results["post-unavailable"]) == api_failure("server", 503, "unavailable")
+    assert len(requests["post-unavailable"]) == 1
+
+
+def test_requests(outcome):
+    language, results, requests, _ = outcome
+    assert requests["path"][0]["path"] == "/v1/hosts/a%2Fb%20%C3%BC%3F%23%25:1"
+    assert requests["devices"][0]["query"] == [("hostIds[]", "a"), ("hostIds[]", "b&c")]
+    assert requests["get"][0]["accept"] == "application/json"
+    assert requests["get"][0]["agent"] == f"unifi-unofficial-sdk-{language}/0.1.0"
+    assert results["get"]["json"] == {"data": HOST, "httpStatusCode": 200, "traceId": "t"}
+
+
+def test_streams_reconnect_a_bounded_number_of_times(outcome):
+    _, results, requests, _ = outcome
+    assert results["stream"]["ids"] == ["add", "add"]
+    assert failure(results["stream"]) == {"kind": "transport"}
+    assert len(requests["stream"]) == 4  # Two that delivered an event, then the two allowed retries.
+    assert requests["stream"][0]["path"] == "/proxy/protect/integration/v1/subscribe/events"
+    assert failure(results["stream-unauthorized"]) == api_failure("authentication", 401, "unauthorized")
+    assert len(requests["stream-unauthorized"]) == 1
+
+
+def test_invalid_input_is_refused_before_sending(outcome):
+    _, results, requests, _ = outcome
+    names = [
+        "stream-cloud",
+        "dot-path",
+        "empty-id",
+        "plain-http",
+        "url-with-path",
+        "url-with-password",
+        "empty-key",
+        "broken-key",
+    ]
+    for name in names:
+        assert failure(results[name]) == {"kind": "configuration"}, name
+        assert name not in requests
+    assert set(requests) == set(SCENARIOS) - set(names)
+
+
+def test_the_api_key_is_never_shown(outcome):
+    _, results, _, output = outcome
+    assert results["get"]["debug"]
+    assert KEY not in output
+    assert "pass" not in json.dumps(results["url-with-password"])

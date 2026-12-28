@@ -1,0 +1,25 @@
+# Reviewed names. Changing a published name is a breaking change.
+
+[operations]
+"POST /v1/alarm-hubs/{id}/outputs/{outputId}/trigger" = "alarm-hubs.trigger-output"
+"POST /v1/alarm-manager/webhook/{id}" = "alarm-manager.trigger-webhook"
+"GET /v1/external/arm-profiles" = "external-arm-profiles.list"
+"POST /v1/external/arm-profiles" = "external-arm-profiles.create"
+"GET /v1/external/arm-profiles/{id}" = "external-arm-profiles.get"
+"PATCH /v1/external/arm-profiles/{id}" = "external-arm-profiles.patch"
+"DELETE /v1/external/arm-profiles/{id}" = "external-arm-profiles.delete"
+"POST /v1/external/arm-profiles/{id}/actions/arm" = "external-arm-profiles.arm"
+"POST /v1/external/arm-profiles/{id}/actions/disarm" = "external-arm-profiles.disarm"
+"GET /v1/files/{fileType}" = "files.list"
+"POST /v1/files/{fileType}" = "files.upload"
+"POST /v1/pos/cameras/{id}/transactions" = "pos.create-transaction"
+"POST /v1/relays/{id}/outputs/{outputId}/activate" = "relays.activate-output"
+"GET /v1/subscribe/devices" = "subscribe.devices"
+"GET /v1/subscribe/events" = "subscribe.events"
+"GET /v1/subscribe/updates" = "subscribe.updates"
+
+[types]
+# Every weekday has the same schedule type.
+"ExternalArmProfile.schedule.*" = "ExternalArmProfileDay"
+"ExternalArmProfileRequest.schedule.*" = "ExternalArmProfileDayRequest"
+"ExternalArmProfilePatch.schedule.*" = "ExternalArmProfileDayPatch"

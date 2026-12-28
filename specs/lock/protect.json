@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "contracts": {
+    "2126c05c89968e1ae49eac6d93b48b8ae5c57eccb5f6a9901baa7ce502014a76": {
+      "service": "protect",
+      "url_version": "v7.4.119",
+      "declared_version": "0.0.0",
+      "openapi": "3.1.0",
+      "source_url": "https://developer.ui.com/protect/v7.4.119/openapi.json",
+      "operations": 83,
+      "raw_sha256": "2126c05c89968e1ae49eac6d93b48b8ae5c57eccb5f6a9901baa7ce502014a76",
+      "semantic_sha256": "45a55328c2339bdf2a636d46fac5dbd3dfced6e8a5e37e90f3101dd3576b6144"
+    }
+  },
+  "targets": {
+    "go": "2126c05c89968e1ae49eac6d93b48b8ae5c57eccb5f6a9901baa7ce502014a76",
+    "python": "2126c05c89968e1ae49eac6d93b48b8ae5c57eccb5f6a9901baa7ce502014a76",
+    "rust": "2126c05c89968e1ae49eac6d93b48b8ae5c57eccb5f6a9901baa7ce502014a76",
+    "typescript": "2126c05c89968e1ae49eac6d93b48b8ae5c57eccb5f6a9901baa7ce502014a76"
+  }
+}

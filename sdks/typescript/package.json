@@ -1,0 +1,21 @@
+{
+  "name": "unifi-unofficial-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Community SDK for the official UniFi APIs. Not affiliated with Ubiquiti.",
+  "type": "module",
+  "sideEffects": false,
+  "engines": { "node": ">=22" },
+  "exports": {
+    "./core": "./dist/core/index.js",
+    "./innerspace": "./dist/innerspace/index.js",
+    "./mobility": "./dist/mobility/index.js",
+    "./network": "./dist/network/index.js",
+    "./protect": "./dist/protect/index.js",
+    "./site-manager": "./dist/site-manager/index.js"
+  },
+  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "dependencies": { "ws": "^8.18.0" },
+  "devDependencies": { "@types/node": "^22.0.0", "@types/ws": "^8.18.0", "typescript": "^5.9.0" }
+}

@@ -1,0 +1,31 @@
+# Reviewed names. Keys are "<operationId>.response" or ".request" followed by the
+# property path, with [] for list items. Changing a published name is a breaking change.
+
+[types]
+"listHosts.response" = "HostPage"
+"listHosts.response.data[]" = "Host"
+"getHostByID.response" = "HostResponse"
+"getHostByID.response.data" = "Host"
+"listSites.response" = "SitePage"
+"listSites.response.data[]" = "Site"
+"listDevices.response" = "HostDevicesPage"
+"listDevices.response.data[]" = "HostDevices"
+"listDevices.response.data[].devices[]" = "Device"
+"getISPMetrics.response" = "IspMetricsResponse"
+"getISPMetrics.response.data[]" = "IspMetrics"
+"queryISPMetrics.request" = "IspMetricsQuery"
+"queryISPMetrics.response" = "IspMetricsQueryResponse"
+"queryISPMetrics.response.data" = "IspMetricsQueryResult"
+"queryISPMetrics.response.data.metrics[]" = "IspMetrics"
+"listSDWanConfigs.response" = "SdWanConfigListResponse"
+"listSDWanConfigs.response.data[]" = "SdWanConfigSummary"
+"listSDWanConfigs.response.data[].type" = "SdWanConfigType"
+"getSDWanConfigByID.response" = "SdWanConfigResponse"
+"getSDWanConfigByID.response.data" = "SdWanConfig"
+"getSDWanConfigStatus.response" = "SdWanConfigStatusResponse"
+"getSDWanConfigStatus.response.data" = "SdWanConfigStatus"
+"whoami.response" = "WhoamiResponse"
+"whoami.response.data" = "Whoami"
+
+[operations]
+"POST /v1/isp-metrics/{type}/query" = "isp-metrics.query"

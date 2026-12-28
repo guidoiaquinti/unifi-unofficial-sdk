@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "contracts": {
+    "537a2c7620eaad80e13eeb23c983a9a1981fc32946e615e6055ecbb6abd9add3": {
+      "service": "innerspace",
+      "url_version": "v1.3.23",
+      "declared_version": "1",
+      "openapi": "3.1.0",
+      "source_url": "https://developer.ui.com/innerspace/v1.3.23/openapi.json",
+      "operations": 6,
+      "raw_sha256": "537a2c7620eaad80e13eeb23c983a9a1981fc32946e615e6055ecbb6abd9add3",
+      "semantic_sha256": "70f143798aedccc64793bdab5c61120e16034baeeb8ddb681114a9c8667b125a"
+    }
+  },
+  "targets": {
+    "go": "537a2c7620eaad80e13eeb23c983a9a1981fc32946e615e6055ecbb6abd9add3",
+    "python": "537a2c7620eaad80e13eeb23c983a9a1981fc32946e615e6055ecbb6abd9add3",
+    "rust": "537a2c7620eaad80e13eeb23c983a9a1981fc32946e615e6055ecbb6abd9add3",
+    "typescript": "537a2c7620eaad80e13eeb23c983a9a1981fc32946e615e6055ecbb6abd9add3"
+  }
+}

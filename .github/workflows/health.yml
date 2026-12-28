@@ -1,0 +1,48 @@
+name: Health
+
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# Bash with pipefail, so that a failure in front of `tee` still fails the step.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: health
+
+jobs:
+  check:
+    permissions:
+      actions: write # keeps the schedules enabled
+      contents: write # the heartbeat on the state branch
+      issues: write
+      pull-requests: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: false
+      - run: |
+          uv run --no-project --python 3.13 python -m unifi_sdks state-open
+          uv run --no-project --python 3.13 python -m unifi_sdks health | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          PYTHONPATH: tools
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ vars.PUBLISH }}
+      # GitHub cannot report that all of its own schedules stopped. An outside monitor can.
+      - name: Tell the outside monitor, if there is one
+        if: vars.HEARTBEAT_URL != ''
+        env:
+          HEARTBEAT_URL: ${{ vars.HEARTBEAT_URL }}
+        run: curl --fail --silent --show-error --max-time 20 --retry 3 --output /dev/null "$HEARTBEAT_URL"

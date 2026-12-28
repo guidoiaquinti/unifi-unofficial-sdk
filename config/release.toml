@@ -1,0 +1,31 @@
+# Release policy. The automation reads this file and never changes it.
+
+[permission]
+# "undecided" blocks every public release. Set to "granted" once redistribution of the contracts and of
+# code generated from them is settled. See docs/owner-setup.md, step 1.
+redistribution = "undecided"
+
+[versions]
+initial = "0.1.0"
+# Languages whose next release may be 1.0.0. This is always the owner's decision.
+stable = []
+
+[limits]
+confirm_breaking_after_hours = 24     # the same contract must still be there after this long
+days_between_releases = 1             # for each package
+days_between_breaking_releases = 30   # for each package
+max_removed_share = 0.2               # a larger loss of operations trips the circuit breaker
+max_pending_days = 14                 # open an issue when a change waits longer than this
+
+[actions]
+# "publish" or "hold", for each kind of change in an official contract. With "hold", the pull request is opened
+# but does not merge by itself. Merging it is the approval.
+fix = "publish"
+added = "publish"
+breaking = "publish"
+
+[overrides]
+# SHA-256 of contracts that may pass the circuit breaker.
+accept = []
+# Services in the official index that this project deliberately does not cover.
+ignore_services = []

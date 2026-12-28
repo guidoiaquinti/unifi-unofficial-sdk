@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "contracts": {
+    "a82ffea0e14ee9b3bba342c9723b931d354d0a50477f2e24786faa1085677e1d": {
+      "service": "mobility",
+      "url_version": "v1.0.0",
+      "declared_version": "1.0.0",
+      "openapi": "3.0.3",
+      "source_url": "https://developer.ui.com/mobility/v1.0.0/openapi.json",
+      "operations": 8,
+      "raw_sha256": "a82ffea0e14ee9b3bba342c9723b931d354d0a50477f2e24786faa1085677e1d",
+      "semantic_sha256": "05dff3335e399a71148628462ec729727b795bdb0208ad6a5dccaa7382235a92"
+    }
+  },
+  "targets": {
+    "go": "a82ffea0e14ee9b3bba342c9723b931d354d0a50477f2e24786faa1085677e1d",
+    "python": "a82ffea0e14ee9b3bba342c9723b931d354d0a50477f2e24786faa1085677e1d",
+    "rust": "a82ffea0e14ee9b3bba342c9723b931d354d0a50477f2e24786faa1085677e1d",
+    "typescript": "a82ffea0e14ee9b3bba342c9723b931d354d0a50477f2e24786faa1085677e1d"
+  }
+}

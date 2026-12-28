@@ -1,0 +1,113 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Fixture Protect",
+  "version": "1.0.0"
+ },
+ "servers": [
+  {
+   "url": "https://api.example.invalid"
+  }
+ ],
+ "paths": {
+  "/v1/cameras": {
+   "get": {
+    "operationId": "listCameras",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Camera"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/cameras/{id}/snapshot": {
+   "get": {
+    "operationId": "getSnapshot",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "schema": {
+       "type": "string"
+      },
+      "required": true
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "image/jpeg": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/subscribe/events": {
+   "get": {
+    "operationId": "subscribeEvents",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "type"
+         ],
+         "properties": {
+          "type": {
+           "type": "string"
+          },
+          "item": {
+           "$ref": "#/components/schemas/Camera"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Camera": {
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

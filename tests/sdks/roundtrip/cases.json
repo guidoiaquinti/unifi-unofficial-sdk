@@ -1,0 +1,93 @@
+{
+  "known_subtype": {
+    "data": [
+      {
+        "type": "IPV4",
+        "id": "1",
+        "protocolFilter": [
+          "TCP"
+        ]
+      }
+    ]
+  },
+  "second_subtype": {
+    "data": [
+      {
+        "type": "MAC",
+        "id": "1",
+        "macFilter": "aa"
+      }
+    ]
+  },
+  "unknown_enum": {
+    "data": [
+      {
+        "type": "MAC",
+        "id": "1",
+        "color": "ULTRAVIOLET"
+      }
+    ]
+  },
+  "unknown_variant": {
+    "data": [
+      {
+        "type": "IPV9",
+        "id": "1",
+        "hop": 3
+      }
+    ]
+  },
+  "unknown_field": {
+    "data": [
+      {
+        "type": "MAC",
+        "id": "1",
+        "futureField": {
+          "a": [
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "explicit_null": {
+    "data": [
+      {
+        "type": "MAC",
+        "id": "1",
+        "note": null
+      }
+    ]
+  },
+  "symbol_names": {
+    "data": [
+      {
+        "type": "MAC",
+        "id": "1",
+        "terminal": {
+          "+": true,
+          "-": false,
+          "12v": 1.5
+        }
+      }
+    ]
+  },
+  "undocumented_null": {
+    "data": [
+      {
+        "type": "MAC",
+        "id": null,
+        "macFilter": null
+      }
+    ]
+  },
+  "variant_without_extra_fields": {
+    "data": [
+      {
+        "type": "PLAIN",
+        "id": "1",
+        "color": "RED"
+      }
+    ]
+  }
+}

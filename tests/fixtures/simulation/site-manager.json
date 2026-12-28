@@ -1,0 +1,114 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Fixture Site Manager",
+  "version": "1.0.0"
+ },
+ "servers": [
+  {
+   "url": "https://api.example.invalid"
+  }
+ ],
+ "paths": {
+  "/v1/hosts": {
+   "get": {
+    "operationId": "listHosts",
+    "parameters": [
+     {
+      "name": "pageSize",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "nextToken",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Host"
+           }
+          },
+          "nextToken": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/hosts/{id}": {
+   "get": {
+    "operationId": "getHostById",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "schema": {
+       "type": "string"
+      },
+      "required": true
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Host"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Host": {
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

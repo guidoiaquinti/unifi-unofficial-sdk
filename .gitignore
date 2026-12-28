@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+node_modules/
+target/
+dist/
+build/
+*.tgz
+*.egg-info/
+
+# Official contracts and code derived from them. These stay out of git until
+# the owner records a redistribution decision. See docs/decisions.
+specs/raw/
+specs/normalized/
+sdks/**/generated/
+**/zz_generated_*

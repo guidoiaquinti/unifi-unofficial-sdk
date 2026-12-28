@@ -1,0 +1,53 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Fixture InnerSpace",
+  "version": "1.0.0"
+ },
+ "servers": [
+  {
+   "url": "https://api.example.invalid"
+  }
+ ],
+ "paths": {
+  "/v1/floor-plans": {
+   "get": {
+    "operationId": "listFloorPlans",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Plan"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Plan": {
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "scale": {
+      "type": "number"
+     }
+    }
+   }
+  }
+ }
+}

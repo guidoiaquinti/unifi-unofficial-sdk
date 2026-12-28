@@ -1,0 +1,11 @@
+# Public identities. Every build puts these values into the package, in place of the names in
+# tools/unifi_sdks/stamp.py. Only the first upload reserves a name.
+
+repository = "https://github.com/guidoiaquinti/unifi-unofficial-sdk"
+license = "MIT"
+
+[names]
+go = "github.com/guidoiaquinti/unifi-unofficial-sdk/sdks/go"
+python = "unifi-unofficial-sdk"
+rust = "unifi-unofficial-sdk"
+typescript = "unifi-unofficial-sdk"

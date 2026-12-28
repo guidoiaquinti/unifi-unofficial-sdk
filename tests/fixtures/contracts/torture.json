@@ -1,0 +1,212 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Torture fixture",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://example.invalid"
+    }
+  ],
+  "paths": {
+    "/v1/rules": {
+      "get": {
+        "operationId": "listRules",
+        "tags": [
+          "Rules"
+        ],
+        "summary": "Ends */ early, \"\"\" too, `${x}`, <script>, \\u0041 \\ and\nnew \"line\" #{y} --> ",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "hostIds[]",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule page"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rules/{ruleId}": {
+      "get": {
+        "tags": [
+          "Rules"
+        ],
+        "parameters": [
+          {
+            "name": "ruleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Rule page": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "offset": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            }
+          }
+        }
+      },
+      "Rule": {
+        "type": "object",
+        "description": "Ends */ early, \"\"\" too, `${x}`, <script>, \\u0041 \\ and\nnew \"line\" #{y} --> ",
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "RED",
+              "BLUE"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "terminal": {
+            "$ref": "#/components/schemas/Terminal"
+          }
+        },
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "IPV4": "#/components/schemas/Ipv4Rule",
+            "MAC": "#/components/schemas/MacRule",
+            "PLAIN": "#/components/schemas/PlainRule"
+          }
+        }
+      },
+      "Ipv4Rule": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Rule"
+          },
+          {
+            "type": "object",
+            "required": [
+              "protocolFilter"
+            ],
+            "properties": {
+              "protocolFilter": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "MacRule": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Rule"
+          },
+          {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "macFilter": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "Terminal": {
+        "type": "object",
+        "properties": {
+          "+": {
+            "type": "boolean"
+          },
+          "-": {
+            "type": "boolean"
+          },
+          "12v": {
+            "type": "number"
+          }
+        }
+      },
+      "PlainRule": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Rule"
+          }
+        ]
+      }
+    }
+  }
+}

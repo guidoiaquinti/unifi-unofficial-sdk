@@ -1,0 +1,29 @@
+# One table per official service. `prefix` is the path in front of the
+# contract's own paths. Local calls add it to the console address. Cloud calls
+# add it after /v1/connector/consoles/{consoleId}. `streams` marks WebSocket paths.
+
+[site-manager]
+title = "Site Manager"
+modes = ["cloud"]
+prefix = ""
+
+[network]
+title = "Network"
+modes = ["local", "connector"]
+prefix = "/proxy/network/integration"
+
+[protect]
+title = "Protect"
+modes = ["local", "connector"]
+prefix = "/proxy/protect/integration"
+streams = "/v1/subscribe/"
+
+[mobility]
+title = "Mobility"
+modes = ["cloud"]
+prefix = ""
+
+[innerspace]
+title = "InnerSpace"
+modes = ["local", "connector"]
+prefix = "/proxy/innerspace/integration"

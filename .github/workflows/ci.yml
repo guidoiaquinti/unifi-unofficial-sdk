@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Bash with pipefail, so that a failure in front of `tee` still fails the step.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Generated code matches the locked contracts
+        run: git diff --exit-code -- sdks specs
+      - name: Install actionlint
+        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - run: make lint
+      - run: make test-tools
+
+  sdk:
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [go, python, rust, typescript]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: make test-sdks LANG_TARGET=${{ matrix.language }}
+      - run: make package LANG_TARGET=${{ matrix.language }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ matrix.language }}
+          path: build/results
+          if-no-files-found: error
+
+  # The other jobs use current toolchains. This one covers both ends of the supported range.
+  versions:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: go, version: "1.26.0" }
+          - { language: python, version: "3.11" }
+          - { language: python, version: "3.15" }
+          - { language: rust, version: "1.88.0" }
+          - { language: typescript, version: "22" }
+          - { language: typescript, version: "26" }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: make test-version LANG_TARGET=${{ matrix.language }} VERSION=${{ matrix.version }}
+
+  coverage:
+    needs: sdk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: results-*
+          path: build/results
+          merge-multiple: true
+      - run: make coverage
+      - run: cat build/compatibility.md >> "$GITHUB_STEP_SUMMARY"
+
+  simulation:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [changes, failures]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: make simulate-${{ matrix.part }}
+
+  # The only check that branch rules need to require.
+  required:
+    if: always()
+    needs: [tools, sdk, versions, coverage, simulation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job must have succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do test "$result" = success; done

@@ -1,0 +1,4 @@
+# Reviewed names. Changing a published name is a breaking change.
+
+[operations]
+"PUT /v1/mobility/workspaces/{workspaceID}/devices/{deviceID}" = "devices.update-name"

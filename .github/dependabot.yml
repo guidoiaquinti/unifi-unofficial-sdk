@@ -1,0 +1,32 @@
+version: 2
+# "lockfile-only" keeps the version ranges that users install unchanged. The update workflow lets a pull
+# request merge by itself only if it changes nothing but lock files. The others wait for a person.
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/setup"]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    versioning-strategy: lockfile-only
+    groups: { python: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /sdks/typescript
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    versioning-strategy: lockfile-only
+    groups: { typescript: { patterns: ["*"] } }
+  - package-ecosystem: cargo
+    directory: /sdks/rust
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    versioning-strategy: lockfile-only
+    groups: { rust: { patterns: ["*"] } }
+  - package-ecosystem: gomod
+    directory: /sdks/go
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { go: { patterns: ["*"] } }

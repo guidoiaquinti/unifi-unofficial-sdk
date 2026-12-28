@@ -1,0 +1,18 @@
+# Reviewed names. Changing a published name is a breaking change.
+
+[schemas]
+# The union "IP address selector" and its variant "IP Address selector" differ only in case.
+"IP Address selector" = "SingleIpAddressSelector"
+
+[operations]
+"POST /v1/sites/{siteId}/clients/{clientId}/actions" = "clients.execute-action"
+"POST /v1/sites/{siteId}/devices" = "devices.adopt"
+"DELETE /v1/sites/{siteId}/devices/{deviceId}" = "devices.remove"
+"POST /v1/sites/{siteId}/devices/{deviceId}/actions" = "devices.execute-action"
+"POST /v1/sites/{siteId}/devices/{deviceId}/interfaces/ports/{portIdx}/actions" = "devices.execute-port-action"
+"GET /v1/sites/{siteId}/devices/{deviceId}/statistics/latest" = "devices.get-latest-statistics"
+"DELETE /v1/sites/{siteId}/hotspot/guests" = "hotspot.unauthorize-guests"
+"DELETE /v1/sites/{siteId}/hotspot/guests/{guestId}" = "hotspot.unauthorize-guest"
+"DELETE /v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password" = "hotspot.revoke-personal-wifi-password"
+"POST /v1/sites/{siteId}/hotspot/guests/{guestId}/personal-wifi-password" = "hotspot.issue-personal-wifi-password"
+"POST /v1/sites/{siteId}/hotspot/vouchers" = "hotspot.create-vouchers"

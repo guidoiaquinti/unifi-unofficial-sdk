@@ -1,0 +1,33 @@
+[package]
+name = "unifi-unofficial-sdk"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Community SDK for the official UniFi APIs. Not affiliated with Ubiquiti."
+readme = "README.md"
+publish = false
+include = ["src/**/*.rs", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[lib]
+name = "unifi_unofficial_sdk"
+
+[features]
+default = ["innerspace", "mobility", "network", "protect", "site-manager"]
+innerspace = []
+mobility = []
+network = []
+protect = ["dep:tokio-tungstenite"]
+site-manager = []
+
+[dependencies]
+fastrand = "2"
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+httpdate = "1"
+reqwest = { version = "0.12", default-features = false, features = ["multipart", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time"] }
+tokio-tungstenite = { version = "0.28", default-features = false, features = ["handshake"], optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"

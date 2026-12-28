@@ -1,0 +1,358 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Fixture Network",
+  "version": "1.0.0"
+ },
+ "servers": [
+  {
+   "url": "https://api.example.invalid"
+  }
+ ],
+ "paths": {
+  "/v1/sites": {
+   "get": {
+    "operationId": "listSites",
+    "parameters": [
+     {
+      "name": "offset",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Site page"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/sites/{siteId}/acl-rules": {
+   "get": {
+    "operationId": "listAclRules",
+    "parameters": [
+     {
+      "name": "siteId",
+      "in": "path",
+      "schema": {
+       "type": "string"
+      },
+      "required": true
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Rule page"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "createAclRule",
+    "parameters": [
+     {
+      "name": "siteId",
+      "in": "path",
+      "schema": {
+       "type": "string"
+      },
+      "required": true
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Rule"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Rule create"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/sites/{siteId}/acl-rules/{ruleId}": {
+   "get": {
+    "operationId": "getAclRule",
+    "parameters": [
+     {
+      "name": "siteId",
+      "in": "path",
+      "schema": {
+       "type": "string"
+      },
+      "required": true
+     },
+     {
+      "name": "ruleId",
+      "in": "path",
+      "schema": {
+       "type": "string"
+      },
+      "required": true
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Rule"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "operationId": "deleteAclRule",
+    "parameters": [
+     {
+      "name": "siteId",
+      "in": "path",
+      "schema": {
+       "type": "string"
+      },
+      "required": true
+     },
+     {
+      "name": "ruleId",
+      "in": "path",
+      "schema": {
+       "type": "string"
+      },
+      "required": true
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No content"
+     }
+    }
+   }
+  },
+  "/v1/info": {
+   "get": {
+    "operationId": "getInfo",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "applicationVersion"
+         ],
+         "properties": {
+          "applicationVersion": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Site": {
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     }
+    }
+   },
+   "Site page": {
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "properties": {
+     "offset": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "totalCount": {
+      "type": "integer"
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Site"
+      }
+     }
+    }
+   },
+   "Rule page": {
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "properties": {
+     "offset": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "totalCount": {
+      "type": "integer"
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Rule"
+      }
+     }
+    }
+   },
+   "Rule create": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     }
+    }
+   },
+   "Rule": {
+    "type": "object",
+    "required": [
+     "type",
+     "id"
+    ],
+    "properties": {
+     "type": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "ALLOW",
+       "BLOCK"
+      ]
+     }
+    },
+    "discriminator": {
+     "propertyName": "type",
+     "mapping": {
+      "IPV4": "#/components/schemas/Ipv4 rule",
+      "MAC": "#/components/schemas/Mac rule"
+     }
+    }
+   },
+   "Ipv4 rule": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/Rule"
+     },
+     {
+      "type": "object",
+      "required": [],
+      "properties": {
+       "protocolFilter": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "Mac rule": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/Rule"
+     },
+     {
+      "type": "object",
+      "required": [],
+      "properties": {
+       "macFilter": {
+        "type": "string"
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,24 @@
+# Reviewed names. Changing a published name is a breaking change.
+
+[types]
+"getProject.response" = "ProjectResponse"
+"getProject.response.data" = "ProjectData"
+"getProject.response.data.project" = "Project"
+"getProject.response.data.shapes[]" = "Shape"
+"getProject.response.data.plans[]" = "Plan"
+"getProject.response.data.products[]" = "Product"
+"getProject.response.data.wallTypes[]" = "WallType"
+"getProject.response.data.attenuationObjectTypes[]" = "AttenuationObjectType"
+"getFloorPlans.response" = "FloorPlanList"
+"getFloorPlans.response.floor_plans[]" = "FloorPlan"
+"getAccessPoints.response" = "AccessPointList"
+"getAccessPoints.response.access_points[]" = "AccessPoint"
+"getSwitches.response" = "SwitchList"
+"getSwitches.response.switches[]" = "Switch"
+"getInventory.response" = "Inventory"
+"getInventory.response.devices[]" = "InventoryDevice"
+
+[operations]
+"GET /v1/access_points" = "access-points.list"
+"GET /v1/floor_plans" = "floor-plans.list"
+"GET /v1/switches" = "switches.list"
