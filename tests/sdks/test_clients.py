@@ -54,6 +54,7 @@ SCENARIOS = {
     "post-unavailable": {"action": "query"},
     "stream": {"action": "stream"},
     "stream-unauthorized": {"action": "stream"},
+    "stream-redirect": {"action": "stream"},
     "stream-cloud": {"action": "stream-cloud"},
     "stream-closed": {"action": "stream-closed"},
     "stream-certificate-for-another-name": {"action": "stream"},
@@ -247,6 +248,15 @@ def test_streams_reconnect_a_bounded_number_of_times(outcome):
     assert requests["stream"][0]["path"] == "/proxy/protect/integration/v1/subscribe/events"
     assert failure(results["stream-unauthorized"]) == api_failure("authentication", 401, "unauthorized")
     assert len(requests["stream-unauthorized"]) == 1
+
+
+def test_streams_do_not_follow_redirects(outcome):
+    """The other address would receive the API key."""
+    _, results, requests, _ = outcome
+    assert [request["path"] for request in requests["stream-redirect"]] == [
+        "/proxy/protect/integration/v1/subscribe/events"
+    ]
+    assert failure(results["stream-redirect"]) == api_failure("api", 302, trace=None)
 
 
 def test_a_stream_can_be_stopped_while_it_connects(outcome):

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Generic, Self, TypeVar
 from .errors import DecodeError, RequestTimeoutError, TransportError, UnifiError, api_error
 
 if TYPE_CHECKING:
+    from websockets.http11 import Response
     from websockets.sync.client import ClientConnection
 
     from .http import RetryPolicy
@@ -77,7 +78,15 @@ class Stream(Generic[T]):
 
     def _connect(self) -> ClientConnection:
         from websockets.exceptions import InvalidHandshake, InvalidStatus
-        from websockets.sync.client import connect
+        from websockets.sync.client import ClientConnection, connect
+
+        class Connection(ClientConnection):
+            def handshake(self, *args: Any, **kwargs: Any) -> None:
+                try:
+                    super().handshake(*args, **kwargs)
+                except InvalidStatus as cause:
+                    # The library would follow a redirect, and send the API key to the other address.
+                    raise _refused(cause.response) from None
 
         options: dict[str, Any] = {"ssl": self._ssl} if self._ssl and self._url.startswith("wss") else {}
         try:
@@ -88,13 +97,9 @@ class Stream(Generic[T]):
                 open_timeout=self._timeout,
                 close_timeout=2,  # Do not wait long for a console that ignores the closing message.
                 max_size=_MAX_MESSAGE,
+                create_connection=Connection,
                 **options,
             )
-        except InvalidStatus as cause:
-            response = cause.response
-            body = (response.body or b"").decode(errors="replace")
-            error = api_error(response.status_code, response.reason_phrase, response.headers.get("Retry-After"), body)
-            raise _Refused(error, response.status_code in _RETRY_STATUSES) from None
         except TimeoutError:
             raise _Refused(RequestTimeoutError("the event stream did not open in time"), True) from None
         except (OSError, InvalidHandshake) as cause:
@@ -129,3 +134,9 @@ class _Refused(Exception):
     def __init__(self, error: UnifiError, retry: bool) -> None:
         self.error = error
         self.retry = retry
+
+
+def _refused(response: Response) -> _Refused:
+    body = (response.body or b"").decode(errors="replace")
+    error = api_error(response.status_code, response.reason_phrase, response.headers.get("Retry-After"), body)
+    return _Refused(error, response.status_code in _RETRY_STATUSES)

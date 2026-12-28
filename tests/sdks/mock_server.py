@@ -102,6 +102,8 @@ def respond_stream(handler, scenario, number):
     handler.close_connection = True
     if scenario == "stream-unauthorized":
         return error(401, "unauthorized", "bad key")
+    if scenario == "stream-redirect":
+        return 302, {"Location": "/stolen"}, ""
     if scenario == "stream-closed":
         time.sleep(0.6)  # The client stops the stream before this.
     try:

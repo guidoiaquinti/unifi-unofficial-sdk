@@ -32,3 +32,7 @@ text = "Needs `websockets` 15 or later, so that event streams notice a lost cons
 [[note]]
 packages = ["typescript"]
 text = "Event streams notice a lost console through TCP keepalive."
+
+[[note]]
+packages = ["python"]
+text = "Event streams no longer follow redirects, which could send the API key to another host."
