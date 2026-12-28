@@ -19,21 +19,37 @@ concurrency:
 
 jobs:
   tools:
+    name: tools
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - name: Generated code matches the locked contracts
         run: git diff --exit-code -- sdks specs
-      - name: Install actionlint
-        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - run: make lint
       - run: make test-tools
 
+  workflows:
+    name: workflows
+    uses: $/.github/workflows/test-gh-workflows.yml
+
+  # A pull request must not add a dependency with a known vulnerability. This also stops automatic merges.
+  dependencies:
+    name: dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # The condition is here and not on the job, because `required` needs a result on `main` too.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fail-on-severity: moderate
+
   sdk:
+    name: sdk (${{ matrix.language }})
     strategy:
       fail-fast: false
       matrix:
@@ -44,9 +60,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: make test-sdks LANG_TARGET=${{ matrix.language }}
-      - run: make package LANG_TARGET=${{ matrix.language }}
+      - uses: $/.github/actions/setup
+      - run: make test-sdks package
+        env:
+          LANG_TARGET: ${{ matrix.language }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: results-${{ matrix.language }}
@@ -55,6 +72,7 @@ jobs:
 
   # The other jobs use current toolchains. This one covers both ends of the supported range.
   versions:
+    name: versions (${{ matrix.language }}, ${{ matrix.version }})
     strategy:
       fail-fast: false
       matrix:
@@ -71,10 +89,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: make test-version LANG_TARGET=${{ matrix.language }} VERSION=${{ matrix.version }}
+      - uses: $/.github/actions/setup
+      - run: make test-version
+        env:
+          LANG_TARGET: ${{ matrix.language }}
+          VERSION: ${{ matrix.version }}
 
   coverage:
+    name: coverage
     needs: sdk
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -82,7 +104,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: results-*
@@ -92,6 +114,7 @@ jobs:
       - run: cat build/compatibility.md >> "$GITHUB_STEP_SUMMARY"
 
   simulation:
+    name: simulation (${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
@@ -102,13 +125,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: make simulate-${{ matrix.part }}
+      - uses: $/.github/actions/setup
+      - run: make "simulate-$PART"
+        env:
+          PART: ${{ matrix.part }}
 
   # The only check that branch rules need to require.
   required:
+    name: required
     if: always()
-    needs: [tools, sdk, versions, coverage, simulation]
+    needs: [tools, workflows, dependencies, sdk, versions, coverage, simulation]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

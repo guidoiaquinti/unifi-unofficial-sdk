@@ -11,6 +11,8 @@ repeating an old one: a repeated run is harmless, but outdated results are skipp
 | Update | 05:17 and 17:17 | `gh workflow run update.yml` |
 | Release | 06:47, and after each merge | `gh workflow run release.yml` |
 | Health | 09:23 | `gh workflow run health.yml` |
+| GitHub workflows | Mondays 05:41, and for each change | `gh workflow run test-gh-workflows.yml` |
+| Security | Mondays 06:11, and for each change | `gh workflow run security.yml` |
 
 ## Pause the system
 
@@ -119,6 +121,9 @@ The automation depends on these. `make launch-check` checks most of them, and on
 | Repository | Public, because jobs without credentials read it anonymously. Auto-merge and deleting merged branches are on |
 | Rules | The files in `.github/rulesets/`. Add one with `gh api --method POST repos/{owner}/{repo}/rulesets --input <file>` |
 | Environments `automation` and `release` | Limited to the branch `main`. No reviewers, because every run would wait for them |
+| Actions | Only from GitHub, `astral-sh/setup-uv` and `rust-lang/crates-io-auth-action`, and only pinned to a commit. The default token can only read |
+| Security | Private vulnerability reports, Dependabot alerts and updates, secret scanning, and push protection are on |
+| Releases | Immutable, so nobody can change the files or the tag of a published release |
 | GitHub App | Installed on this repository only, without a webhook. It can read and write Contents, Issues and Pull requests |
 | Variable `AUTOMATION_APP_CLIENT_ID` | The client ID of the app |
 | Secret `AUTOMATION_APP_PRIVATE_KEY` | A private key of the app, in the environment `automation` |

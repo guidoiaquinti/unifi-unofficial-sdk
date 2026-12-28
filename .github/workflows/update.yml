@@ -19,6 +19,7 @@ concurrency:
 jobs:
   # Runs generated code, so it has no credentials.
   evaluate:
+    name: evaluate
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -28,7 +29,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - run: uv run python -m unifi_sdks state-open
         env:
           PYTHONPATH: tools
@@ -45,6 +46,7 @@ jobs:
 
   # Has credentials, so it only moves files and never runs generated code.
   propose:
+    name: propose
     needs: evaluate
     environment: automation
     permissions:
@@ -64,7 +66,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: update
@@ -73,7 +75,9 @@ jobs:
         with:
           version: "0.14.0"
           enable-cache: false
-      - run: uv run --no-project --python 3.13 python -m unifi_sdks propose | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          gh auth setup-git # git asks for the token when it pushes, so no other step can read it from a file
+          uv run --no-project --python 3.13 python -m unifi_sdks propose | tee -a "$GITHUB_STEP_SUMMARY"
         env:
           PYTHONPATH: tools
           GH_TOKEN: ${{ steps.app.outputs.token }}

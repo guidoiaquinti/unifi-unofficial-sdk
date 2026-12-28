@@ -1,0 +1,5 @@
+# actionlint 1.7.12 does not know the syntax for actions and workflows of the same repository. Remove this when it does.
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      - '"\$/\.github/'
