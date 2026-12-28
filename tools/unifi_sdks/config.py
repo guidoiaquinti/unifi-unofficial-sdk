@@ -47,6 +47,18 @@ def load_packages(root: Path = ROOT) -> Packages:
     return Packages(data["repository"], data["license"], data["names"])
 
 
+def load_notes(language: str, root: Path = ROOT) -> list[str]:
+    """What the owner wrote about changes in the handwritten code of a package."""
+    found = []
+    for note in read(root, "notes.toml").get("note", []):
+        text, names = note.get("text"), set(note.get("packages", ()))
+        if not isinstance(text, str) or not text.strip() or "\n" in text or not names or names - set(LANGUAGES):
+            raise ToolError(f"config/notes.toml: each note needs one line of text and known packages: {note}")
+        if language in names:
+            found.append(text)
+    return found
+
+
 @dataclass(frozen=True)
 class Policy:
     initial: str

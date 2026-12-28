@@ -97,6 +97,24 @@ def test_versions_limits_and_blocking(project):
     assert [item.version for item in project.state().releases("python")] == ["0.1.0", "0.1.1", "0.2.0", "1.0.0"]
 
 
+def test_handwritten_notes_appear_in_one_release(project):
+    def note(*entries):
+        text = "".join(f'[[note]]\npackages = {json.dumps(names)}\ntext = "{text}"\n' for names, text in entries)
+        (project.root / "config" / "notes.toml").write_text(text)
+        project.edit(ERRORS, "\n\nclass", "\n\n\nclass")
+
+    project.release("python", START, first=True)
+    entries = [(["go", "python"], "Errors say why."), (["rust"], "Exact decimals.")]
+    note(*entries)
+    notes = project.release("python", START + DAY).release.notes
+    assert "### SDK\n\n- Errors say why.\n" in notes and "Exact decimals" not in notes
+    note(*entries, (["python"], "Streams stop at once."))
+    notes = project.release("python", START + 2 * DAY).release.notes
+    assert "- Streams stop at once.\n" in notes and "Errors say why" not in notes
+    note(*entries)
+    assert "No breaking changes." in project.release("python", START + 3 * DAY).release.notes
+
+
 def test_the_owner_can_release_again_without_a_change(project):
     """A new npm trusted publisher expires unless it publishes within two days."""
     project.release("typescript", START, first=True)

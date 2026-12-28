@@ -1,0 +1,34 @@
+# What users notice about changes in the handwritten code. A release lists the notes that no earlier release of
+# the package had. Changes in the official contracts are described automatically.
+
+[[note]]
+packages = ["rust"]
+text = "Decimals keep their exact value. Before, about one in ten long ones changed in the last digit."
+
+[[note]]
+packages = ["go", "python", "rust", "typescript"]
+text = "Connection errors say what went wrong, for example that a certificate is not trusted."
+
+[[note]]
+packages = ["go", "python", "rust", "typescript"]
+text = "Iterators over whole lists ask for the largest page the API allows, so they send up to eight times fewer requests."
+
+[[note]]
+packages = ["go"]
+text = "Creating a client no longer panics when the program replaced `http.DefaultTransport`."
+
+[[note]]
+packages = ["go"]
+text = "A `RetryPolicy` with only `MaxRetries` waits between attempts, with the default delays."
+
+[[note]]
+packages = ["python"]
+text = "Closing an event stream works while it is connecting or waiting to connect again."
+
+[[note]]
+packages = ["python"]
+text = "Needs `websockets` 15 or later, so that event streams notice a lost console."
+
+[[note]]
+packages = ["typescript"]
+text = "Event streams notice a lost console through TCP keepalive."

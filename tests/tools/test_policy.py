@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from unifi_sdks.config import LANGUAGES, load_packages, load_policy
+from unifi_sdks.config import LANGUAGES, load_notes, load_packages, load_policy
 from unifi_sdks.diff import compare
 from unifi_sdks.errors import NormalizeError, ToolError
 from unifi_sdks.ir import build
@@ -52,6 +52,17 @@ def test_default_configuration():
     policy = load_policy()
     assert policy.stable == ()
     assert set(load_packages().names) == set(LANGUAGES)
+    assert all(isinstance(load_notes(language), list) for language in LANGUAGES)
+
+
+@pytest.mark.parametrize(
+    "note", ['packages = ["java"]\ntext = "x"', 'packages = []\ntext = "x"', 'packages = ["go"]\ntext = "a\\nb"']
+)
+def test_a_mistake_in_the_notes_is_reported(tmp_path, note):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "notes.toml").write_text(f"[[note]]\n{note}\n")
+    with pytest.raises(ToolError, match=r"notes\.toml"):
+        load_notes("go", tmp_path)
 
 
 def model(raw):
