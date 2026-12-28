@@ -62,10 +62,10 @@ def console():
         server.server_close()
 
 
-def readme(language):
-    """The first program in the README that users see in the registry."""
+def readme(language, number=0):
+    """A program in the README that users see in the registry."""
     text = (ROOT / "sdks" / language / "README.md").read_text()
-    return re.search(r"```(?:go|python|rust|ts)[^\n]*\n(.*?)```", text, re.DOTALL)[1]
+    return re.findall(r"```(?:go|python|rust|ts)[^\n]*\n(.*?)```", text, re.DOTALL)[number]
 
 
 def python(work, source):
@@ -133,4 +133,12 @@ def test_package_readme(language, tmp_path):
     execute = BUILD[language](tmp_path, readme(language))
     with console() as url:
         output = execute({"UNIFI_CONSOLE_URL": url, "UNIFI_LOCAL_KEY": "local-key"})
+    assert output.splitlines() == EXPECTED
+
+
+def test_python_readme_shows_the_asynchronous_client(tmp_path):
+    source = readme("python", 1)
+    assert "AsyncNetwork" in source
+    with console() as url:
+        output = python(tmp_path, source)({"UNIFI_CONSOLE_URL": url, "UNIFI_LOCAL_KEY": "local-key"})
     assert output.splitlines() == EXPECTED

@@ -102,12 +102,18 @@ def respond_stream(handler, scenario, number):
     handler.close_connection = True
     if scenario == "stream-unauthorized":
         return error(401, "unauthorized", "bad key")
+    if scenario == "stream-redirect":
+        return 302, {"Location": "/stolen"}, ""
     if scenario == "stream-closed":
         time.sleep(0.6)  # The client stops the stream before this.
     try:
         accept_websocket(handler)
         if number <= 2:
             send_text(handler, json.dumps({"type": "add", "item": {"id": f"event-{number}", "type": "ring"}}).encode())
+        if scenario == "stream-quiet":  # Stay open until the client says goodbye, and answer it.
+            handler.connection.settimeout(5)
+            handler.server.requests[scenario][-1]["closed"] = bool(handler.rfile.read(1))
+            handler.wfile.write(b"\x88\x00")
     except (BrokenPipeError, ConnectionResetError):
         pass  # The client is gone, which the closed stream expects.
     return None

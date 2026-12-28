@@ -20,7 +20,7 @@ Network 11.1.65:
 - **Site Manager:** the account had no SD-WAN, so that list was empty and 2 reads had nothing to look up. The ISP
   metrics query was left out, because it sends a POST request.
 - **Rust:** up to version 0.1.1, the package changed the last digit of some long decimals.
-- **Not tested:** writes, Protect and Mobility. InnerSpace answered only with errors.
+- **Not tested:** writes, Protect, Mobility and the asynchronous Python client. InnerSpace answered only with errors.
 
 ## Known limits
 

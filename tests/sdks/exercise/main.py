@@ -1,3 +1,4 @@
+import asyncio
 import json
 import sys
 
@@ -9,16 +10,27 @@ from unifi_unofficial_sdk.core.model import to_raw
 HTTP = httpx.Client()  # Shared, because loading the certificates takes most of the time.
 
 
-def run(url, case):
-    kind, table = SERVICES[case["service"]]
+def connect(kind, url, case, http_client):
     if case["mode"] == "local":
-        client = kind.local(base_url=url, api_key=case["key"], http_client=HTTP)
-    elif case["mode"] == "cloud":
-        client = kind.cloud(console_id="AB12:34", base_url=url, api_key=case["key"], http_client=HTTP)
-    else:
-        client = kind.cloud(base_url=url, api_key=case["key"], http_client=HTTP)
-    with client:
-        value = table[case["operation"]](client, case["args"])
+        return kind.local(base_url=url, api_key=case["key"], http_client=http_client)
+    if case["mode"] == "cloud":
+        return kind.cloud(console_id="AB12:34", base_url=url, api_key=case["key"], http_client=http_client)
+    return kind.cloud(base_url=url, api_key=case["key"], http_client=http_client)
+
+
+def run(url, case):
+    kind, _, table = SERVICES[case["service"]]
+    with connect(kind, url, case, HTTP) as client:
+        return describe(table[case["operation"]](client, case["args"]))
+
+
+async def run_async(url, case, http_client):
+    _, kind, table = SERVICES[case["service"]]
+    async with connect(kind, url, case, http_client) as client:
+        return describe(await table[case["operation"]](client, case["args"]))
+
+
+def describe(value):
     if isinstance(value, Download):
         return {"length": len(value.content), "contentType": value.content_type}
     touch(value)
@@ -36,11 +48,18 @@ def touch(value):
             touch(item)
 
 
-results = []
-task = json.load(sys.stdin)
-for case in task["cases"]:
-    try:
-        results.append({"value": run(task["url"], case)})
-    except Exception as error:
-        results.append({"error": f"{type(error).__name__}: {error}"})
-print(json.dumps(results))
+async def main(task):
+    results = []
+    async with httpx.AsyncClient() as http_client:
+        for case in task["cases"]:
+            try:
+                if case["client"] == "async":
+                    results.append({"value": await run_async(task["url"], case, http_client)})
+                else:
+                    results.append({"value": run(task["url"], case)})
+            except Exception as error:
+                results.append({"error": f"{case['client']}: {type(error).__name__}: {error}"})
+    print(json.dumps(results))
+
+
+asyncio.run(main(json.load(sys.stdin)))

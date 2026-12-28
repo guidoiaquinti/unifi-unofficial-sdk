@@ -54,6 +54,8 @@ SCENARIOS = {
     "post-unavailable": {"action": "query"},
     "stream": {"action": "stream"},
     "stream-unauthorized": {"action": "stream"},
+    "stream-redirect": {"action": "stream"},
+    "stream-refused": {"action": "stream"},
     "stream-cloud": {"action": "stream-cloud"},
     "stream-closed": {"action": "stream-closed"},
     "stream-certificate-for-another-name": {"action": "stream"},
@@ -65,11 +67,15 @@ SCENARIOS = {
 }
 
 
-def python(work, files, stdin):
+def python(work, files, stdin, *arguments):
     wheel = next(path for path in files if path.suffix == ".whl")
     run(["uv", "venv", "--quiet", "--python", PYTHON, "venv"], work)
     run(["uv", "pip", "install", "--quiet", "--python", "venv", wheel], work)
-    return run([work / "venv/bin/python", "-I", HERE / "consumers/main.py"], work, stdin=stdin)
+    return run([work / "venv/bin/python", "-I", HERE / "consumers/main.py", *arguments], work, stdin=stdin)
+
+
+def python_async(work, files, stdin):
+    return python(work, files, stdin, "async")
 
 
 def typescript(work, files, stdin):
@@ -126,9 +132,12 @@ def rust(work, files, stdin):
     return run(["cargo", "run", "--quiet"], work, stdin=stdin, env=cargo_env())
 
 
-@pytest.fixture(scope="module", params=["go", "python", "rust", "typescript"])
+CLIENTS = {"go": go, "python": python, "python-async": python_async, "rust": rust, "typescript": typescript}
+
+
+@pytest.fixture(scope="module", params=CLIENTS)
 def outcome(request, tmp_path_factory):
-    language = request.param
+    language = request.param.partition("-")[0]
     files = package(ROOT, language, tmp_path_factory.mktemp("dist") / language, version="0.1.0")
     certificate = console_certificate(tmp_path_factory.mktemp("certificate"))
     with socket.create_server(("127.0.0.1", 0)) as listener:
@@ -137,6 +146,7 @@ def outcome(request, tmp_path_factory):
         port = console.server_address[1]
         urls = {
             "refused": f"http://127.0.0.1:{closed}",
+            "stream-refused": f"http://127.0.0.1:{closed}",
             "certificate": f"https://localhost:{port}",
             "certificate-for-another-name": f"https://127.0.0.1:{port}",
             "replaced-transport-certificate": f"https://localhost:{port}",
@@ -149,8 +159,7 @@ def outcome(request, tmp_path_factory):
             for name, item in SCENARIOS.items()
         ]
         task = {"ca": str(certificate), "scenarios": scenarios}
-        execute = {"go": go, "python": python, "rust": rust, "typescript": typescript}[language]
-        output = execute(tmp_path_factory.mktemp(language), files, json.dumps(task))
+        output = CLIENTS[request.param](tmp_path_factory.mktemp(language), files, json.dumps(task))
         yield language, json.loads(output), server.requests | console.requests, output
 
 
@@ -249,6 +258,15 @@ def test_streams_reconnect_a_bounded_number_of_times(outcome):
     assert len(requests["stream-unauthorized"]) == 1
 
 
+def test_streams_do_not_follow_redirects(outcome):
+    """The other address would receive the API key."""
+    _, results, requests, _ = outcome
+    assert [request["path"] for request in requests["stream-redirect"]] == [
+        "/proxy/protect/integration/v1/subscribe/events"
+    ]
+    assert failure(results["stream-redirect"]) == api_failure("api", 302, trace=None)
+
+
 def test_a_stream_can_be_stopped_while_it_connects(outcome):
     _, results, _, _ = outcome
     assert results["stream-closed"]["ids"] == []
@@ -266,6 +284,7 @@ def test_connection_errors_say_why(outcome):
     _, results, _, _ = outcome
     expected = {
         "refused": "refused",
+        "stream-refused": "refused",
         "certificate-for-another-name": "certificate",
         "stream-certificate-for-another-name": "certificate",
     }
@@ -298,7 +317,7 @@ def test_invalid_input_is_refused_before_sending(outcome):
     for name in names:
         assert failure(results[name]) == {"kind": "configuration"}, name
         assert name not in requests
-    unreachable = {"certificate-for-another-name", "stream-certificate-for-another-name", "refused"}
+    unreachable = {"certificate-for-another-name", "stream-certificate-for-another-name", "refused", "stream-refused"}
     assert set(requests) == set(SCENARIOS) - {*names, *unreachable}
 
 
