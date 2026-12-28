@@ -248,6 +248,8 @@ class Emitter:
         for p in path:
             out += f"            let {names[p.wire]} = {names[p.wire]}.clone();\n"
         out += "            async move {\n"
+        if op.pagination.largest:
+            out += f"                params.{fields['limit']}.get_or_insert({op.pagination.largest});\n"
         cursor = "cursor" if token else "Some(cursor)"
         out += f"                params.{fields['nextToken' if token else 'offset']} = {cursor};\n"
         call = ", ".join([*(f"&{names[p.wire]}" for p in path), "params"])

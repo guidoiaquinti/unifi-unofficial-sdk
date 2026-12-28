@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -33,8 +34,8 @@ var consoleIDs = regexp.MustCompile(`^[A-Za-z0-9:_-]+$`)
 // RetryPolicy controls how often reads are retried after transient failures. Writes are never retried.
 type RetryPolicy struct {
 	MaxRetries int
-	BaseDelay  time.Duration
-	MaxDelay   time.Duration
+	BaseDelay  time.Duration // 500 ms if zero
+	MaxDelay   time.Duration // 8 s if zero
 }
 
 // Download is a binary response.
@@ -114,12 +115,14 @@ func NewConsoleTransport(consoleID, prefix, apiKey string, options ...Option) (*
 func newTransport(origin, prefix, apiKey string, options []Option) (*Transport, error) {
 	s := settings{
 		timeout: 30 * time.Second,
-		retry:   RetryPolicy{MaxRetries: 2, BaseDelay: 500 * time.Millisecond, MaxDelay: 8 * time.Second},
+		retry:   RetryPolicy{MaxRetries: 2},
 		baseURL: CloudURL,
 	}
 	for _, option := range options {
 		option(&s)
 	}
+	s.retry.BaseDelay = cmp.Or(s.retry.BaseDelay, 500*time.Millisecond)
+	s.retry.MaxDelay = cmp.Or(s.retry.MaxDelay, 8*time.Second)
 	if origin == "" {
 		origin = s.baseURL
 	}
@@ -137,9 +140,7 @@ func newTransport(origin, prefix, apiKey string, options []Option) (*Transport, 
 	if s.client != nil {
 		client = *s.client
 	} else {
-		transport := http.DefaultTransport.(*http.Transport).Clone()
-		transport.TLSClientConfig = &tls.Config{RootCAs: s.roots, MinVersion: tls.VersionTLS12}
-		client.Transport = transport
+		client.Transport = roundTripper(s.roots)
 	}
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return &Transport{
@@ -149,6 +150,28 @@ func newTransport(origin, prefix, apiKey string, options []Option) (*Transport, 
 		retry:   s.retry,
 		client:  &client,
 	}, nil
+}
+
+// roundTripper starts from the default transport. A program may have replaced that, for example to trace
+// requests. The replacement is used as it is, unless other certificates must be trusted.
+func roundTripper(roots *x509.CertPool) http.RoundTripper {
+	transport, standard := http.DefaultTransport.(*http.Transport)
+	if standard {
+		transport = transport.Clone()
+	} else if roots == nil {
+		return http.DefaultTransport
+	} else {
+		transport = &http.Transport{
+			Proxy:                 http.ProxyFromEnvironment,
+			ForceAttemptHTTP2:     true,
+			MaxIdleConns:          100,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   10 * time.Second,
+			ExpectContinueTimeout: time.Second,
+		}
+	}
+	transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
+	return transport
 }
 
 func checkOrigin(address string) (string, error) {
@@ -374,12 +397,12 @@ func (t *Transport) attempt(ctx context.Context, r *Request, body []byte, conten
 
 	response, err := t.client.Do(request)
 	if err != nil {
-		return nil, "", t.failure(ctx, limited, r)
+		return nil, "", t.failure(ctx, limited, r, err)
 	}
 	defer response.Body.Close()
 	content, err := io.ReadAll(response.Body)
 	if err != nil {
-		return nil, "", t.failure(ctx, limited, r)
+		return nil, "", t.failure(ctx, limited, r, err)
 	}
 	if response.StatusCode < 200 || response.StatusCode > 299 {
 		return nil, "", apiError(response, content)
@@ -387,14 +410,23 @@ func (t *Transport) attempt(ctx context.Context, r *Request, body []byte, conten
 	return content, response.Header.Get("Content-Type"), nil
 }
 
-func (t *Transport) failure(parent, limited context.Context, r *Request) error {
+func (t *Transport) failure(parent, limited context.Context, r *Request, err error) error {
 	if parent.Err() != nil {
 		return parent.Err()
 	}
 	if limited.Err() != nil {
 		return fmt.Errorf("%w: %s %s: no response within %s", ErrTimeout, r.Method, r.path.String(), t.timeout)
 	}
-	return fmt.Errorf("%w: %s %s", ErrTransport, r.Method, r.path.String())
+	return fmt.Errorf("%w: %s %s: %w", ErrTransport, r.Method, r.path.String(), cause(err))
+}
+
+// cause leaves out the address that net/http adds, because it contains the whole query.
+func cause(err error) error {
+	var wrapped *url.Error
+	if errors.As(err, &wrapped) {
+		return wrapped.Err
+	}
+	return err
 }
 
 func apiError(response *http.Response, content []byte) error {

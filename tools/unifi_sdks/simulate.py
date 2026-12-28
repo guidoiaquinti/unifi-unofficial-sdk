@@ -95,7 +95,7 @@ class Simulation:
     def issues(self) -> list[str]:
         return [issue.title for issue in self.forge.issues()]
 
-    # The demonstrations of section 9 in prompt.md
+    # The demonstrations
 
     def run(self, part: str) -> None:
         """Each part starts from its own first release, so the parts can run at the same time."""

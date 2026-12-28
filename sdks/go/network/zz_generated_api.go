@@ -44,6 +44,9 @@ func (a *AclRulesAPI) All(ctx context.Context, siteID string, params *AclRulesLi
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.List(ctx, siteID, &p)
 		if err != nil {
@@ -171,6 +174,9 @@ func (a *ClientsAPI) All(ctx context.Context, siteID string, params *ClientsList
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.List(ctx, siteID, &p)
 		if err != nil {
@@ -243,6 +249,9 @@ func (a *CountriesAPI) All(ctx context.Context, params *CountriesListParams) ite
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.List(ctx, &p)
 		if err != nil {
@@ -287,6 +296,9 @@ func (a *DeviceTagsAPI) All(ctx context.Context, siteID string, params *DeviceTa
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.List(ctx, siteID, &p)
 		if err != nil {
@@ -330,6 +342,9 @@ func (a *DevicesAPI) All(ctx context.Context, siteID string, params *DevicesList
 		var p DevicesListParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.List(ctx, siteID, &p)
@@ -463,6 +478,9 @@ func (a *DnsAPI) AllPolicies(ctx context.Context, siteID string, params *DnsList
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.ListPolicies(ctx, siteID, &p)
 		if err != nil {
@@ -568,6 +586,9 @@ func (a *DpiAPI) AllApplications(ctx context.Context, params *DpiListApplication
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.ListApplications(ctx, &p)
 		if err != nil {
@@ -599,6 +620,9 @@ func (a *DpiAPI) AllCategories(ctx context.Context, params *DpiListCategoriesPar
 		var p DpiListCategoriesParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.ListCategories(ctx, &p)
@@ -662,6 +686,9 @@ func (a *FirewallAPI) AllPolicies(ctx context.Context, siteID string, params *Fi
 		var p FirewallListPoliciesParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.ListPolicies(ctx, siteID, &p)
@@ -803,6 +830,9 @@ func (a *FirewallAPI) AllZones(ctx context.Context, siteID string, params *Firew
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.ListZones(ctx, siteID, &p)
 		if err != nil {
@@ -936,6 +966,9 @@ func (a *HotspotAPI) AllGuests(ctx context.Context, siteID string, params *Hotsp
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.ListGuests(ctx, siteID, &p)
 		if err != nil {
@@ -1043,6 +1076,9 @@ func (a *HotspotAPI) AllVouchers(ctx context.Context, siteID string, params *Hot
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](1000)
+		}
 		p.Offset = cursor
 		page, err := a.ListVouchers(ctx, siteID, &p)
 		if err != nil {
@@ -1147,6 +1183,9 @@ func (a *NetworksAPI) All(ctx context.Context, siteID string, params *NetworksLi
 		var p NetworksListParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.List(ctx, siteID, &p)
@@ -1264,6 +1303,9 @@ func (a *PendingDevicesAPI) All(ctx context.Context, params *PendingDevicesListP
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.List(ctx, &p)
 		if err != nil {
@@ -1308,6 +1350,9 @@ func (a *RadiusAPI) AllProfiles(ctx context.Context, siteID string, params *Radi
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.ListProfiles(ctx, siteID, &p)
 		if err != nil {
@@ -1349,6 +1394,9 @@ func (a *SitesAPI) All(ctx context.Context, params *SitesListParams) iter.Seq2[S
 		var p SitesListParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.List(ctx, &p)
@@ -1408,6 +1456,9 @@ func (a *SwitchingAPI) AllLags(ctx context.Context, siteID string, params *Switc
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.ListLags(ctx, siteID, &p)
 		if err != nil {
@@ -1456,6 +1507,9 @@ func (a *SwitchingAPI) AllMcLagDomains(ctx context.Context, siteID string, param
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.ListMcLagDomains(ctx, siteID, &p)
 		if err != nil {
@@ -1503,6 +1557,9 @@ func (a *SwitchingAPI) AllSwitchStacks(ctx context.Context, siteID string, param
 		var p SwitchingListSwitchStacksParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.ListSwitchStacks(ctx, siteID, &p)
@@ -1561,6 +1618,9 @@ func (a *TrafficMatchingListsAPI) All(ctx context.Context, siteID string, params
 		var p TrafficMatchingListsListParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.List(ctx, siteID, &p)
@@ -1669,6 +1729,9 @@ func (a *VpnAPI) AllServers(ctx context.Context, siteID string, params *VpnListS
 		if params != nil {
 			p = *params
 		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
+		}
 		p.Offset = cursor
 		page, err := a.ListServers(ctx, siteID, &p)
 		if err != nil {
@@ -1702,6 +1765,9 @@ func (a *VpnAPI) AllSiteToSiteTunnels(ctx context.Context, siteID string, params
 		var p VpnListSiteToSiteTunnelsParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.ListSiteToSiteTunnels(ctx, siteID, &p)
@@ -1744,6 +1810,9 @@ func (a *WansAPI) All(ctx context.Context, siteID string, params *WansListParams
 		var p WansListParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.List(ctx, siteID, &p)
@@ -1793,6 +1862,9 @@ func (a *WifiAPI) AllBroadcasts(ctx context.Context, siteID string, params *Wifi
 		var p WifiListBroadcastsParams
 		if params != nil {
 			p = *params
+		}
+		if p.Limit == nil {
+			p.Limit = core.Ptr[int64](200)
 		}
 		p.Offset = cursor
 		page, err := a.ListBroadcasts(ctx, siteID, &p)

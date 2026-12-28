@@ -2,13 +2,10 @@
 
 Typed SDKs for the official UniFi APIs in Go, Python, Rust and TypeScript, kept up to date automatically.
 
-> **This is not an official Ubiquiti repository.** It is an independent community project, used to automate UniFi
-> installations programmatically. We are not affiliated with, endorsed by or supported by Ubiquiti. Ubiquiti and UniFi
-> are trademarks of Ubiquiti Inc.
+> **This is not an official Ubiquiti repository.** It is an independent community project, not affiliated with, endorsed
+> by or supported by Ubiquiti. Ubiquiti and UniFi are trademarks of Ubiquiti Inc.
 
-**Status:** published, starting with version 0.1.0 on 28 December 2026. Before 1.0, a new minor version can break code.
-
-There is one package per language, and each contains a typed client for all five services:
+Each package has a typed client for all five services:
 
 | Service | Connects to |
 |---|---|
@@ -18,19 +15,17 @@ There is one package per language, and each contains a typed client for all five
 | Mobility | The cloud |
 | Site Manager | The cloud |
 
-Every documented operation is tested against a local mock server in all four languages. On real consoles and the real
-cloud, only reading from Network and Site Manager was tested. See [compatibility](docs/compatibility.md) for the exact
-versions and limits. A console on your network usually has its own certificate: see
-[how to connect to it](docs/certificates.md).
+Every operation is tested against a mock server. Against real consoles and the real cloud, only reading from Network and
+Site Manager was tested ([details](docs/compatibility.md)). Before 1.0, a new minor version can break code.
 
 ## Use an SDK
 
-| Language | Install | Package | Needs | Guide | Example |
-|---|---|---|---|---|---|
-| Go | `go get github.com/guidoiaquinti/unifi-unofficial-sdk/sdks/go` | [pkg.go.dev](https://pkg.go.dev/github.com/guidoiaquinti/unifi-unofficial-sdk/sdks/go) | Go 1.26 | [Go](sdks/go/README.md) | [main.go](examples/go/main.go) |
-| Python | `pip install unifi-unofficial-sdk` | [PyPI](https://pypi.org/project/unifi-unofficial-sdk/) | Python 3.11 | [Python](sdks/python/README.md) | [devices.py](examples/python/devices.py) |
-| Rust | `cargo add unifi-unofficial-sdk` | [crates.io](https://crates.io/crates/unifi-unofficial-sdk) | Rust 1.88 | [Rust](sdks/rust/README.md) | [devices.rs](examples/rust/devices.rs) |
-| TypeScript | `npm install unifi-unofficial-sdk` | [npm](https://www.npmjs.com/package/unifi-unofficial-sdk) | Node.js 22 | [TypeScript](sdks/typescript/README.md) | [devices.ts](examples/typescript/devices.ts) |
+| Package | Install | Needs | Read |
+|---|---|---|---|
+| [Go](https://pkg.go.dev/github.com/guidoiaquinti/unifi-unofficial-sdk/sdks/go) | `go get github.com/guidoiaquinti/unifi-unofficial-sdk/sdks/go` | Go 1.26 | [Guide](sdks/go/README.md), [example](examples/go/main.go) |
+| [Python](https://pypi.org/project/unifi-unofficial-sdk/) | `pip install unifi-unofficial-sdk` | Python 3.11 | [Guide](sdks/python/README.md), [example](examples/python/devices.py) |
+| [Rust](https://crates.io/crates/unifi-unofficial-sdk) | `cargo add unifi-unofficial-sdk` | Rust 1.88 | [Guide](sdks/rust/README.md), [example](examples/rust/devices.rs) |
+| [TypeScript](https://www.npmjs.com/package/unifi-unofficial-sdk) | `npm install unifi-unofficial-sdk` | Node.js 22 | [Guide](sdks/typescript/README.md), [example](examples/typescript/devices.ts) |
 
 ```python
 import os
@@ -46,40 +41,36 @@ with Network.local(
             print(f"{site.name}: {device.name} ({device.model})")
 ```
 
-To reach the same console through the cloud, replace the constructor with
-`Network.cloud(console_id=..., api_key=...)`. The rest of the program stays the same.
+A console usually has its own certificate, which you [have to trust first](docs/certificates.md). To go through the
+cloud instead, replace the constructor with `Network.cloud(console_id=..., api_key=...)`.
 
-## Five-minute demo
+## Try it without a console
 
-You need [uv](https://docs.astral.sh/uv/), Go, Node.js and Rust. No console, account or API key is involved.
+You need [uv](https://docs.astral.sh/uv/), Go, Node.js and Rust.
 
 ```sh
-make bootstrap   # install dependencies and generate the clients
-make demo        # run one program in all four languages against a local mock console
+make bootstrap         # install dependencies and generate the clients
+make demo              # run one program in all four languages against a mock console
+make simulate-update   # watch the automation release, update and repair packages in local registries
 ```
-
-To see the automation work, run `make simulate-update`. It starts local package registries, publishes a first
-release, and then changes, breaks and repairs fake API contracts. It takes about a minute.
 
 ## How it stays up to date
 
-Twice a day the repository compares the official contracts with the ones it uses. When one changed, it generates
-the clients again, tests them, works out whether users' code can break, and opens a pull request. The pull
-request merges by itself if every check passes. A release then updates only the packages that changed. When
-something is wrong, the affected service stays on its last good version and an issue explains why.
+Twice a day the repository checks the official contracts. When one changed, it generates and tests the clients again and
+opens a pull request, which merges by itself if every check passes. The changed packages are then released, with a
+version that says whether code can break. If something is wrong, the affected service stays on its last good version and
+an issue explains why.
 
-Versions follow Semantic Versioning and are chosen by the tools.
+## More
 
-| To | Read |
-|---|---|
-| Know what is supported and tested | [docs/compatibility.md](docs/compatibility.md) |
-| Understand the design | [docs/architecture.md](docs/architecture.md) |
-| Change something, or add a service or language | [docs/contributing.md](docs/contributing.md) |
-| Run it, or fix a problem | [docs/runbook.md](docs/runbook.md) |
-| Report a vulnerability | [SECURITY.md](SECURITY.md) |
+- [Compatibility](docs/compatibility.md): what is supported and tested
+- [Architecture](docs/architecture.md): how it works
+- [Contributing](docs/contributing.md): change something, or add a service or language
+- [Runbook](docs/runbook.md): operate it, or fix a problem
+- [Security](SECURITY.md): report a vulnerability
 
 ## License
 
-The original code in this repository is available under the [MIT license](LICENSE). The official API contracts in
-`specs/raw/` are unmodified copies that belong to Ubiquiti. This project does not grant rights to them
-([decision 0003](docs/decisions/0003-contracts-in-the-repository.md)).
+The original code is available under the [MIT license](LICENSE). The API contracts in `specs/raw/` are unmodified copies
+that belong to Ubiquiti, and this project grants no rights to them ([decision
+0003](docs/decisions/0003-contracts-in-the-repository.md)).

@@ -187,8 +187,12 @@ class Emitter:
         )
         out += f"    ) -> Iterator[{self.hint(op.pagination.item, sequence='List')}]:\n"
         out += doc("Yield every item, requesting further pages only when they are needed.", "        ")
+        largest = {"limit": f"{op.pagination.largest} if limit is None else "} if op.pagination.largest else {}
         passed = "".join(
-            f"{names[p.wire]}, " if p.location == "path" else f"{names[p.wire]}={names[p.wire]}, " for p in params
+            f"{names[p.wire]}, "
+            if p.location == "path"
+            else f"{names[p.wire]}={largest.get(p.wire, '')}{names[p.wire]}, "
+            for p in params
         )
         out += f"        return iterate_{op.pagination.style}(\n            lambda cursor: self.{method}("
         total = f",\n            total={literal(op.pagination.total)}" if op.pagination.total else ""

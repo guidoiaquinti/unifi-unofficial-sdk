@@ -2,58 +2,46 @@
 
 ## What is supported
 
-The packages cover every operation in the official contracts of all five services, with one exception. Site Manager's
-wildcard connector route is left out, because the typed clients already reach a console through it.
-
-Run `make coverage` after `make test` for the exact versions and operations. It writes a summary to
-`build/compatibility.md` and the full list to `build/coverage.json`. CI shows the summary of every run.
+The packages cover every operation in the official contracts of all five services, except Site Manager's wildcard
+connector route: the typed clients already reach a console through it.
 
 | Level | Meaning | Status |
 |---|---|---|
 | Generated and compiled | The client has a typed method for the operation | All operations, all languages |
-| Mock-tested | The method sent the documented request to a local server, and returned the response without losing a field | All operations, all languages |
-| Hardware-tested | The method read from a real console or the real cloud, and returned the response without losing a field | 35 of the 43 reads of Network, both directly and through the cloud, and 7 of the 10 operations of Site Manager, all languages |
+| Mock-tested | The method sent the documented request to a local server, and lost no field of the response | All operations, all languages |
+| Hardware-tested | The method read from a real console or the real cloud, and lost no field of the response | Network: 35 of 43 reads, directly and through the cloud. Site Manager: 7 of 10 operations. All languages |
 
-The hardware tests ran by hand on 28 December 2026. They read from one console directly, and from another one through
-the cloud. Both had Network 11.1.65. The tests gave these results:
+For the exact versions and operations, run `make test` and `make coverage`, or read the summary of any CI run.
 
-- Every language connected directly, both to the console with its own certificate and to the cloud. The other calls
-  went through a relay on the same computer, to compare what the service sent with what each SDK returned.
-- **Network:** 12 of the 35 responses were empty lists, on both consoles. The other 8 reads had nothing to look up.
+The hardware tests ran by hand on 28 December 2026, on one console directly and on another through the cloud, both with
+Network 11.1.65:
+
+- **Network:** 12 of the 35 responses were empty lists. The other 8 reads had nothing to look up.
 - **Site Manager:** the account had no SD-WAN, so that list was empty and 2 reads had nothing to look up. The ISP
-  metrics query was not tested, because it sends a POST request.
-- **Lists with several pages:** every language put them together correctly. Site Manager can end a list with several
-  empty pages, and every language handled them.
-- **Rust:** the test found that the package changed the last digit of some long decimals, up to version 0.1.1.
-- **Not tested:** writes, Protect and Mobility. InnerSpace answered only with errors. See [known limits](#known-limits).
-
-CI fails when an operation has no method, no test, or no stated reason for being left out.
+  metrics query was left out, because it sends a POST request.
+- **Rust:** up to version 0.1.1, the package changed the last digit of some long decimals.
+- **Not tested:** writes, Protect and Mobility. InnerSpace answered only with errors.
 
 ## Known limits
 
-- The contracts are the only source. If a console behaves differently from its contract, the client does too.
-- InnerSpace may refuse every API key when you connect to a console directly. It answers HTTP 403 with "Headers
-  missing. Access denied", although its contract asks for no other header. We saw this on our test console, and
-  [another project reports the same](https://github.com/tinkerologie/ha-unifi-insights/issues/470). There, the calls
-  worked through the cloud. For us the cloud answered HTTP 503, with InnerSpace installed but not set up.
-- A console needs firmware 5.0.3 or later to be reached through the cloud. An older one answers HTTP 400.
-- Site Manager can list more consoles when you ask for small pages. Our account had 3 consoles with the normal page
-  size, and 6 with one console on each page, all with different IDs. The clients return what the cloud sends, so leave
-  the page size unset unless you need it.
-- Protect's contract lists the cloud connector, but does not say if it carries event streams. The clients support that
-  and pass their tests against a mock server, but it may not work on the real service.
-- Some variants in the contracts cannot be told apart, so they share one type. The summary lists them.
+- If a console behaves differently from its official contract, the client is wrong too.
+- InnerSpace may refuse every API key on a direct connection, with HTTP 403 and "Headers missing. Access denied". Our
+  console did, and [another project reports the same](https://github.com/tinkerologie/ha-unifi-insights/issues/470).
+  There, the cloud worked. For us it answered HTTP 503, with InnerSpace installed but not set up.
+- The cloud reaches only consoles with firmware 5.0.3 or later. Older ones answer HTTP 400.
+- Site Manager can list more consoles when you ask for small pages: 6 instead of 3 for our account, all with different
+  IDs. Leave the page size unset unless you need it.
+- Protect's event streams need a direct connection. Its contract does not say whether the cloud carries them.
+- Some variants in the contracts cannot be told apart, so they share one type. `make coverage` lists them.
 
 ## Consoles with another version
 
-A console may be older or newer than the contract a package was built from. Each package states that API version
-(`API_VERSION`, or `APIVersion` in Go). Ubiquiti often publishes a new version that changes nothing but the number. The
-packages are not released again for that, so the stated version can be older than the newest official one.
+Each package states the API version it was built from (`API_VERSION`, or `APIVersion` in Go). It can be older than the
+newest official one, because a new version that changes only the number causes no release.
 
-- **Newer console.** Fields, enum values and variants that the package does not know never make a response fail. The
-  client keeps them.
-- **Older console.** An operation that it does not have returns the "not found" error (HTTP 404). Fields that it does not
-  send are missing in the result.
+- **Newer console.** Fields, enum values and variants that the package does not know are kept, and never cause an error.
+- **Older console.** A missing operation returns the "not found" error (HTTP 404). Missing fields are missing in the
+  result.
 
 ## Language versions
 
@@ -64,5 +52,5 @@ packages are not released again for that, so the stated version can be older tha
 | Rust | 1.88 | 1.100 |
 | Node.js | 22 | 26 |
 
-CI tests both ends of each range. Raising the oldest version counts as a breaking change, and a person makes it.
-TypeScript users need `moduleResolution` set to `nodenext`, `node16` or `bundler`.
+CI tests both ends of each range. Raising the oldest version counts as a breaking change. TypeScript needs
+`moduleResolution` set to `nodenext`, `node16` or `bundler`.

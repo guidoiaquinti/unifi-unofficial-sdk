@@ -60,6 +60,7 @@ impl<'a> AclRulesApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -196,6 +197,7 @@ impl<'a> ClientsApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -278,6 +280,7 @@ impl<'a> CountriesApi<'a> {
         crate::core::iterate_offset(move |cursor| {
             let mut params = params.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -341,6 +344,7 @@ impl<'a> DeviceTagsApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -408,6 +412,7 @@ impl<'a> DevicesApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -561,6 +566,7 @@ impl<'a> DnsApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_policies(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -696,6 +702,7 @@ impl<'a> DpiApi<'a> {
         crate::core::iterate_offset(move |cursor| {
             let mut params = params.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_applications(params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -725,6 +732,7 @@ impl<'a> DpiApi<'a> {
         crate::core::iterate_offset(move |cursor| {
             let mut params = params.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_categories(params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -854,6 +862,7 @@ impl<'a> FirewallApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_policies(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -997,6 +1006,7 @@ impl<'a> FirewallApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_zones(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1180,6 +1190,7 @@ impl<'a> HotspotApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_guests(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1279,6 +1290,7 @@ impl<'a> HotspotApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(1000);
                 params.offset = Some(cursor);
                 let page = self.list_vouchers(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1417,6 +1429,7 @@ impl<'a> NetworksApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1549,6 +1562,7 @@ impl<'a> PendingDevicesApi<'a> {
         crate::core::iterate_offset(move |cursor| {
             let mut params = params.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1616,6 +1630,7 @@ impl<'a> RadiusApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_profiles(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1671,6 +1686,7 @@ impl<'a> SitesApi<'a> {
         crate::core::iterate_offset(move |cursor| {
             let mut params = params.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1786,6 +1802,7 @@ impl<'a> SwitchingApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_lags(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1831,6 +1848,7 @@ impl<'a> SwitchingApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_mc_lag_domains(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1880,6 +1898,7 @@ impl<'a> SwitchingApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_switch_stacks(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -1961,6 +1980,7 @@ impl<'a> TrafficMatchingListsApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -2106,6 +2126,7 @@ impl<'a> VpnApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_servers(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -2141,6 +2162,7 @@ impl<'a> VpnApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_site_to_site_tunnels(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -2198,6 +2220,7 @@ impl<'a> WansApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));
@@ -2279,6 +2302,7 @@ impl<'a> WifiApi<'a> {
             let mut params = params.clone();
             let site_id = site_id.clone();
             async move {
+                params.limit.get_or_insert(200);
                 params.offset = Some(cursor);
                 let page = self.list_broadcasts(&site_id, params).await?;
                 let rest = (Some(page.offset), Some(page.total_count));

@@ -29,7 +29,7 @@ export class AclRulesApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(siteId: string, params: Omit<AclRulesListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.AclRuleObject, void, undefined> {
-    return iterateOffset((cursor) => this.list(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** POST /v1/sites/{siteId}/acl-rules */
@@ -115,7 +115,7 @@ export class ClientsApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(siteId: string, params: Omit<ClientsListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.ClientOverview, void, undefined> {
-    return iterateOffset((cursor) => this.list(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** GET /v1/sites/{siteId}/clients/{clientId} */
@@ -163,7 +163,7 @@ export class CountriesApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(params: Omit<CountriesListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.CountryDefinition, void, undefined> {
-    return iterateOffset((cursor) => this.list({ ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list({ ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 }
 
@@ -192,7 +192,7 @@ export class DeviceTagsApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(siteId: string, params: Omit<DeviceTagsListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.DeviceTag, void, undefined> {
-    return iterateOffset((cursor) => this.list(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 }
 
@@ -221,7 +221,7 @@ export class DevicesApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(siteId: string, params: Omit<DevicesListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.AdoptedDeviceOverview, void, undefined> {
-    return iterateOffset((cursor) => this.list(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** POST /v1/sites/{siteId}/devices */
@@ -307,7 +307,7 @@ export class DnsApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllPolicies(siteId: string, params: Omit<DnsListPoliciesParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.DnsPolicy, void, undefined> {
-    return iterateOffset((cursor) => this.listPolicies(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listPolicies(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** POST /v1/sites/{siteId}/dns/policies */
@@ -380,7 +380,7 @@ export class DpiApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllApplications(params: Omit<DpiListApplicationsParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.DpiApplication, void, undefined> {
-    return iterateOffset((cursor) => this.listApplications({ ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listApplications({ ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** GET /v1/dpi/categories */
@@ -395,7 +395,7 @@ export class DpiApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllCategories(params: Omit<DpiListCategoriesParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.DpiCategory, void, undefined> {
-    return iterateOffset((cursor) => this.listCategories({ ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listCategories({ ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 }
 
@@ -440,7 +440,7 @@ export class FirewallApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllPolicies(siteId: string, params: Omit<FirewallListPoliciesParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.FirewallPolicy, void, undefined> {
-    return iterateOffset((cursor) => this.listPolicies(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listPolicies(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** POST /v1/sites/{siteId}/firewall/policies */
@@ -524,7 +524,7 @@ export class FirewallApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllZones(siteId: string, params: Omit<FirewallListZonesParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.FirewallZone, void, undefined> {
-    return iterateOffset((cursor) => this.listZones(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listZones(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** POST /v1/sites/{siteId}/firewall/zones */
@@ -615,7 +615,7 @@ export class HotspotApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllGuests(siteId: string, params: Omit<HotspotListGuestsParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.HotspotGuest, void, undefined> {
-    return iterateOffset((cursor) => this.listGuests(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listGuests(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** DELETE /v1/sites/{siteId}/hotspot/guests/{guestId} */
@@ -676,7 +676,7 @@ export class HotspotApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllVouchers(siteId: string, params: Omit<HotspotListVouchersParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.HotspotVoucherDetails, void, undefined> {
-    return iterateOffset((cursor) => this.listVouchers(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listVouchers(siteId, { ...params, limit: params.limit ?? 1000, offset: cursor }, options), "totalCount");
   }
 
   /** POST /v1/sites/{siteId}/hotspot/vouchers */
@@ -754,7 +754,7 @@ export class NetworksApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(siteId: string, params: Omit<NetworksListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.NetworkOverview, void, undefined> {
-    return iterateOffset((cursor) => this.list(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** POST /v1/sites/{siteId}/networks */
@@ -831,7 +831,7 @@ export class PendingDevicesApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(params: Omit<PendingDevicesListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.DevicePendingAdoption, void, undefined> {
-    return iterateOffset((cursor) => this.list({ ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list({ ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 }
 
@@ -860,7 +860,7 @@ export class RadiusApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllProfiles(siteId: string, params: Omit<RadiusListProfilesParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.RadiusProfileOverview, void, undefined> {
-    return iterateOffset((cursor) => this.listProfiles(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listProfiles(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 }
 
@@ -889,7 +889,7 @@ export class SitesApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(params: Omit<SitesListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.SiteOverview, void, undefined> {
-    return iterateOffset((cursor) => this.list({ ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list({ ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 }
 
@@ -930,7 +930,7 @@ export class SwitchingApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllLags(siteId: string, params: Omit<SwitchingListLagsParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.LagDetails, void, undefined> {
-    return iterateOffset((cursor) => this.listLags(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listLags(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** GET /v1/sites/{siteId}/switching/lags/{lagId} */
@@ -954,7 +954,7 @@ export class SwitchingApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllMcLagDomains(siteId: string, params: Omit<SwitchingListMcLagDomainsParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.McLagDomain, void, undefined> {
-    return iterateOffset((cursor) => this.listMcLagDomains(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listMcLagDomains(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** GET /v1/sites/{siteId}/switching/mc-lag-domains/{mcLagDomainId} */
@@ -978,7 +978,7 @@ export class SwitchingApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllSwitchStacks(siteId: string, params: Omit<SwitchingListSwitchStacksParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.SwitchStack, void, undefined> {
-    return iterateOffset((cursor) => this.listSwitchStacks(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listSwitchStacks(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** GET /v1/sites/{siteId}/switching/switch-stacks/{switchStackId} */
@@ -1016,7 +1016,7 @@ export class TrafficMatchingListsApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(siteId: string, params: Omit<TrafficMatchingListsListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.TrafficMatchingList, void, undefined> {
-    return iterateOffset((cursor) => this.list(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** POST /v1/sites/{siteId}/traffic-matching-lists */
@@ -1089,7 +1089,7 @@ export class VpnApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllServers(siteId: string, params: Omit<VpnListServersParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.VpnServerOverview, void, undefined> {
-    return iterateOffset((cursor) => this.listServers(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listServers(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** GET /v1/sites/{siteId}/vpn/site-to-site-tunnels */
@@ -1104,7 +1104,7 @@ export class VpnApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllSiteToSiteTunnels(siteId: string, params: Omit<VpnListSiteToSiteTunnelsParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.SiteToSiteVpnTunnelOverview, void, undefined> {
-    return iterateOffset((cursor) => this.listSiteToSiteTunnels(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listSiteToSiteTunnels(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 }
 
@@ -1132,7 +1132,7 @@ export class WansApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(siteId: string, params: Omit<WansListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.WanOverview, void, undefined> {
-    return iterateOffset((cursor) => this.list(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.list(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 }
 
@@ -1165,7 +1165,7 @@ export class WifiApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllBroadcasts(siteId: string, params: Omit<WifiListBroadcastsParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.WifiBroadcastOverview, void, undefined> {
-    return iterateOffset((cursor) => this.listBroadcasts(siteId, { ...params, offset: cursor }, options), "totalCount");
+    return iterateOffset((cursor) => this.listBroadcasts(siteId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "totalCount");
   }
 
   /** POST /v1/sites/{siteId}/wifi/broadcasts */

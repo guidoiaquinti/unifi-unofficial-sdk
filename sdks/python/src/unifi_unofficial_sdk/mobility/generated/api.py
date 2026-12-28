@@ -72,7 +72,10 @@ class DevicesApi:
     ) -> Iterator[DeviceSummary]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list(workspace_id, limit=limit, offset=cursor, timeout=timeout), total="total"
+            lambda cursor: self.list(
+                workspace_id, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
+            total="total",
         )
 
     def get(
@@ -135,7 +138,9 @@ class DevicesApi:
     ) -> Iterator[DeviceClient]:
         """Yield every item, requesting further pages only when they are needed."""
         return iterate_offset(
-            lambda cursor: self.list_clients(device_id, workspace_id, limit=limit, offset=cursor, timeout=timeout),
+            lambda cursor: self.list_clients(
+                device_id, workspace_id, limit=200 if limit is None else limit, offset=cursor, timeout=timeout
+            ),
             total="total",
         )
 

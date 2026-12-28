@@ -72,7 +72,7 @@ def respond(scenario, number, query):
             return error(429, "rate_limit", "slow down", **{"Retry-After": "1"})
         case "rate-limited-for-an-hour":
             return error(429, "rate_limit", "slow down", **{"Retry-After": formatdate(time.time() + 3600, usegmt=True)})
-        case "unavailable" | "post-unavailable":
+        case "unavailable" | "post-unavailable" | "only-retries":
             return error(503, "unavailable", "try later")
         case "recovers" if number == 1:
             return 502, {}, HTML
@@ -102,9 +102,14 @@ def respond_stream(handler, scenario, number):
     handler.close_connection = True
     if scenario == "stream-unauthorized":
         return error(401, "unauthorized", "bad key")
-    accept_websocket(handler)
-    if number <= 2:
-        send_text(handler, json.dumps({"type": "add", "item": {"id": f"event-{number}", "type": "ring"}}).encode())
+    if scenario == "stream-closed":
+        time.sleep(0.6)  # The client stops the stream before this.
+    try:
+        accept_websocket(handler)
+        if number <= 2:
+            send_text(handler, json.dumps({"type": "add", "item": {"id": f"event-{number}", "type": "ring"}}).encode())
+    except (BrokenPipeError, ConnectionResetError):
+        pass  # The client is gone, which the closed stream expects.
     return None
 
 

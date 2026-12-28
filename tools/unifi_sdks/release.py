@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import gate as sdk_tests
-from .config import LANGUAGES, load_packages, load_policy, load_services
+from .config import LANGUAGES, load_notes, load_packages, load_policy, load_services
 from .diff import compare as compare_contracts
 from .errors import ToolError, explain
 from .forge import Forge
@@ -100,8 +100,7 @@ def no_gate(root: Path, language: str) -> None:
 def run_tests(root: Path, language: str) -> None:
     """Test the exact code that is about to be released. Two changes can each pass their checks and still fail
     together, and the default branch is not tested again before a release."""
-    options = ["tests/sdks", "-k", language, "--deselect", "tests/sdks/test_simulation.py"]
-    if output := sdk_tests.run_tests(root, *options, minutes=TEST_MINUTES):
+    if output := sdk_tests.run_tests(root, "tests/sdks", "-k", language, minutes=TEST_MINUTES):
         raise ToolError(f"the {language} package fails its tests:\n{output[-3000:]}")
 
 
@@ -231,8 +230,11 @@ class Planner:
             now, before = after.get(slug, {}).get("version"), last.contracts.get(slug, {}).get("version")
             text += f"\n### {titles.get(slug, slug)} {now or ''}{f' (was {before})' if now != before else ''}\n"
             text += sections(contracts.get(slug, []), broken.get(slug, []))
-        if not contracts or broken.get(""):
-            text += "\n### SDK\n" + (sections([], broken.get("", [])) or "\nInternal changes only.\n")
+        history = [release.notes for release in self.state.releases(language)]
+        own = [line for note in load_notes(language, self.root) if (line := f"- {note}\n") not in "".join(history)]
+        if own or not contracts or broken.get(""):
+            listed = ("\n" + "".join(own) if own else "") + sections([], broken.get("", []))
+            text += "\n### SDK\n" + (listed or "\nNo breaking changes.\n")
         if same := [f"{titles[slug]} {after[slug]['version']}" for slug in after if slug not in contracts]:
             text += f"\nUnchanged services: {', '.join(same)}.\n"
         return text

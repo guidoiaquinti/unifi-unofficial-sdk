@@ -1,4 +1,5 @@
 import { ApiError, UnifiError, apiError } from "./errors.js";
+import { reason } from "./reason.js";
 import { VERSION } from "./version.js";
 
 export const CLOUD_URL = "https://api.ui.com";
@@ -232,7 +233,7 @@ export class Transport {
         const timedOut = cause instanceof DOMException && cause.name === "TimeoutError";
         error = timedOut
           ? new UnifiError("timeout", `${spec.method} ${spec.path}: no response in time`)
-          : new UnifiError("transport", `${spec.method} ${spec.path}: the request could not be completed`);
+          : new UnifiError("transport", `${spec.method} ${spec.path}: ${reason(cause)}`);
       }
       if (attempt >= retries) throw error;
       await sleep(delay, options.signal);

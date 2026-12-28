@@ -50,7 +50,7 @@ export class DevicesApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAll(workspaceId: string, params: Omit<DevicesListParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.DeviceSummary, void, undefined> {
-    return iterateOffset((cursor) => this.list(workspaceId, { ...params, offset: cursor }, options), "total");
+    return iterateOffset((cursor) => this.list(workspaceId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "total");
   }
 
   /** GET /v1/mobility/workspaces/{workspaceID}/devices/{deviceID} */
@@ -84,7 +84,7 @@ export class DevicesApi {
 
   /** Yield every item, requesting further pages only when they are needed. */
   listAllClients(deviceId: string, workspaceId: string, params: Omit<DevicesListClientsParams, "offset"> = {}, options?: RequestOptions): AsyncGenerator<types.DeviceClient, void, undefined> {
-    return iterateOffset((cursor) => this.listClients(deviceId, workspaceId, { ...params, offset: cursor }, options), "total");
+    return iterateOffset((cursor) => this.listClients(deviceId, workspaceId, { ...params, limit: params.limit ?? 200, offset: cursor }, options), "total");
   }
 
   /** PUT /v1/mobility/workspaces/{workspaceID}/devices/{deviceID}/network */

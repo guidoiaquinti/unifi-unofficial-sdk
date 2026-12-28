@@ -29,7 +29,8 @@
             "name": "limit",
             "in": "query",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 200
             }
           },
           {

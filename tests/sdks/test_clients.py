@@ -5,6 +5,7 @@ Every language runs the same scenarios and must send the same requests and repor
 
 import json
 import shutil
+import socket
 import tarfile
 import zipfile
 
@@ -35,9 +36,13 @@ SCENARIOS = {
             "disconnect",
             "certificate",
             "certificate-for-another-name",
+            "replaced-transport",
+            "replaced-transport-certificate",
         ],
         {"action": "list"},
     ),
+    "refused": {"action": "list"},
+    "only-retries": {"action": "list", "retries": 3},
     "timeout": {"action": "list", "timeoutMs": 700},
     "devices": {"action": "devices"},
     "get": {"action": "get", "id": "h1"},
@@ -50,6 +55,8 @@ SCENARIOS = {
     "stream": {"action": "stream"},
     "stream-unauthorized": {"action": "stream"},
     "stream-cloud": {"action": "stream-cloud"},
+    "stream-closed": {"action": "stream-closed"},
+    "stream-certificate-for-another-name": {"action": "stream"},
     "plain-http": {"action": "list", "baseUrl": "http://192.0.2.1"},
     "url-with-path": {"action": "list", "baseUrl": "https://localhost/other"},
     "url-with-password": {"action": "list", "baseUrl": "https://user:pass@localhost"},
@@ -114,7 +121,7 @@ def rust(work, files, stdin):
         f'unifi-unofficial-sdk = {{ path = "{crate}" }}\nserde_json = "1"\n'
         'reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }\n'
         'futures-util = { version = "0.3", default-features = false }\n'
-        'tokio = { version = "1", features = ["macros", "rt"] }\n'
+        'tokio = { version = "1", features = ["macros", "rt", "time"] }\n'
     )
     return run(["cargo", "run", "--quiet"], work, stdin=stdin, env=cargo_env())
 
@@ -124,11 +131,16 @@ def outcome(request, tmp_path_factory):
     language = request.param
     files = package(ROOT, language, tmp_path_factory.mktemp("dist") / language, version="0.1.0")
     certificate = console_certificate(tmp_path_factory.mktemp("certificate"))
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        closed = listener.getsockname()[1]  # Nothing listens here afterwards, so connections are refused.
     with serve() as server, serve(certificate) as console:
         port = console.server_address[1]
         urls = {
+            "refused": f"http://127.0.0.1:{closed}",
             "certificate": f"https://localhost:{port}",
             "certificate-for-another-name": f"https://127.0.0.1:{port}",
+            "replaced-transport-certificate": f"https://localhost:{port}",
+            "stream-certificate-for-another-name": f"https://127.0.0.1:{port}",
         }
         url = f"http://127.0.0.1:{server.server_address[1]}"
         # A long timeout, so that a busy machine does not change what the other scenarios observe.
@@ -191,6 +203,13 @@ def test_retries(outcome):
         assert len(requests[name]) == 3, name
 
 
+def test_a_retry_policy_with_only_a_count_still_waits(outcome):
+    _, _, requests, _ = outcome
+    times = [request["time"] for request in requests["only-retries"]]
+    assert len(times) == 4
+    assert times[-1] - times[0] > 0.02  # Random waits of up to 0.5, 1 and 2 seconds.
+
+
 def test_long_waits_are_left_to_the_caller(outcome):
     _, results, requests, _ = outcome
     result = failure(results["rate-limited-for-an-hour"])
@@ -230,6 +249,40 @@ def test_streams_reconnect_a_bounded_number_of_times(outcome):
     assert len(requests["stream-unauthorized"]) == 1
 
 
+def test_a_stream_can_be_stopped_while_it_connects(outcome):
+    _, results, _, _ = outcome
+    assert results["stream-closed"]["ids"] == []
+    assert "error" not in results["stream-closed"]
+
+
+def test_streams_notice_a_lost_console(outcome):
+    """Go and Rust switch on TCP keepalive by default, and Python's library sends pings."""
+    language, results, _, _ = outcome
+    if language == "typescript":
+        assert results["stream"]["keepAlive"]
+
+
+def test_connection_errors_say_why(outcome):
+    _, results, _, _ = outcome
+    expected = {
+        "refused": "refused",
+        "certificate-for-another-name": "certificate",
+        "stream-certificate-for-another-name": "certificate",
+    }
+    for name, reason in expected.items():
+        assert failure(results[name]) == {"kind": "transport"}, name
+        assert reason in results[name]["error"]["text"].lower(), name
+
+
+def test_go_programs_may_replace_the_default_transport(outcome):
+    """Tracing tools do this. A replaced transport cannot trust another certificate, so then it is not used."""
+    language, results, _, _ = outcome
+    assert results["replaced-transport"]["ids"] == ["a"]
+    assert results["replaced-transport-certificate"]["ids"] == ["a"]
+    if language == "go":
+        assert (results["replaced-transport"]["traced"], results["replaced-transport-certificate"]["traced"]) == (1, 0)
+
+
 def test_invalid_input_is_refused_before_sending(outcome):
     _, results, requests, _ = outcome
     names = [
@@ -245,7 +298,8 @@ def test_invalid_input_is_refused_before_sending(outcome):
     for name in names:
         assert failure(results[name]) == {"kind": "configuration"}, name
         assert name not in requests
-    assert set(requests) == set(SCENARIOS) - {*names, "certificate-for-another-name"}
+    unreachable = {"certificate-for-another-name", "stream-certificate-for-another-name", "refused"}
+    assert set(requests) == set(SCENARIOS) - {*names, *unreachable}
 
 
 def test_a_console_certificate_is_trusted_only_for_its_name(outcome):

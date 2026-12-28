@@ -10,7 +10,6 @@ from pathlib import Path
 from . import (
     audit,
     coverage,
-    footprint,
     generate,
     health,
     launch,
@@ -45,13 +44,11 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
             command.add_argument("--state", type=Path, default=BUILD / "state", help="copy of the state branch")
         return command
 
-    add("discover", "Report differences between the live index and the lock.")
     add("restore", "Download locked contracts that are missing locally.")
     add("sync", "Lock the current official contracts.", "service", "language")
     add("generate", "Regenerate clients from the locked contracts.", "service", "language")
     add("package", "Build the publishable files into dist/.", "language").add_argument("--version", default="0.0.0")
     add("coverage", "Write the compatibility report.")
-    add("footprint", "Measure package size, import time and code per service.")
     add("audit", "Measure the locked contracts as JSON.").add_argument("--offline", action="store_true")
     add("simulate", "Run the whole loop on fixtures and local registries.").add_argument(
         "--part", choices=simulate.PARTS, required=True
@@ -104,8 +101,6 @@ def execute(args: argparse.Namespace) -> list[str]:
     languages = [args.language] if getattr(args, "language", None) else list(LANGUAGES)
     forge = GitHubForge(ROOT)
     match args.command:
-        case "discover":
-            return sync.discover(ROOT)[0]
         case "restore":
             return sync.restore(ROOT)
         case "sync":
@@ -117,8 +112,6 @@ def execute(args: argparse.Namespace) -> list[str]:
             return [package.describe(language, files) for language, files in built.items()]
         case "coverage":
             return coverage.write(ROOT)
-        case "footprint":
-            return footprint.report(ROOT)
         case "audit":
             return [audit.to_json(audit.audit_all(ROOT, None if args.offline else sync.read_index())).rstrip()]
         case "simulate":

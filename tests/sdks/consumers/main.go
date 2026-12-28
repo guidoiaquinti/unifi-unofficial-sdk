@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -18,7 +19,18 @@ import (
 
 type scenario struct {
 	Name, Action, APIKey, BaseURL, ID string
-	TimeoutMs                         int
+	TimeoutMs, Retries                int
+}
+
+// traced counts requests, like a tracing tool that replaces the default transport.
+type traced struct {
+	http.RoundTripper
+	count *int
+}
+
+func (t traced) RoundTrip(request *http.Request) (*http.Response, error) {
+	*t.count++
+	return t.RoundTripper.RoundTrip(request)
 }
 
 var kinds = []struct {
@@ -75,7 +87,13 @@ func stream(s scenario, result map[string]any, options []core.Option) error {
 	}
 	ids := []string{}
 	defer func() { result["ids"] = ids }()
-	for event, err := range client.Subscribe.Events(context.Background()) {
+	ctx := context.Background()
+	if s.Action == "stream-closed" {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 200*time.Millisecond)
+		defer cancel()
+	}
+	for event, err := range client.Subscribe.Events(ctx) {
 		if err != nil {
 			return err
 		}
@@ -91,7 +109,18 @@ func kindOf(event any) string {
 
 func execute(s scenario, result map[string]any) error {
 	options := []core.Option{core.WithCloudURL(s.BaseURL), core.WithTimeout(time.Duration(s.TimeoutMs) * time.Millisecond),
-		core.WithRetry(core.RetryPolicy{MaxRetries: 2, BaseDelay: 10 * time.Millisecond, MaxDelay: time.Second}), core.WithRootCAs(roots)}
+		core.WithRetry(core.RetryPolicy{MaxRetries: 2, BaseDelay: 10 * time.Millisecond, MaxDelay: time.Second})}
+	if s.Retries > 0 {
+		options = append(options, core.WithRetry(core.RetryPolicy{MaxRetries: s.Retries}))
+	}
+	if s.Name != "replaced-transport" {
+		options = append(options, core.WithRootCAs(roots))
+	}
+	if strings.HasPrefix(s.Name, "replaced-transport") {
+		count, before := 0, http.DefaultTransport
+		http.DefaultTransport = traced{before, &count}
+		defer func() { http.DefaultTransport, result["traced"] = before, count }()
+	}
 	if strings.HasPrefix(s.Action, "stream") {
 		return stream(s, result, options)
 	}

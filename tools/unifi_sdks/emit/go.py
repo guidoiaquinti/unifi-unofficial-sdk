@@ -221,6 +221,9 @@ class Emitter:
         kind, extra = ("string", "*string") if token else ("int64", "core.Position")
         out += f"\treturn core.Iterate{'Token' if token else 'Offset'}(func(cursor *{kind}) ([]{item}, {extra}, error) {{\n"
         out += f"\t\tvar p {params_type}\n\t\tif params != nil {{\n\t\t\tp = *params\n\t\t}}\n"
+        if op.pagination.largest:
+            limit = f"p.{fields['limit']}"
+            out += f"\t\tif {limit} == nil {{\n\t\t\t{limit} = core.Ptr[int64]({op.pagination.largest})\n\t\t}}\n"
         out += f"\t\tp.{fields['nextToken' if token else 'offset']} = cursor\n"
         out += f"\t\tpage, err := a.{method}({call})\n\t\tif err != nil {{\n"
         out += f"\t\t\treturn nil, {'nil' if token else 'core.Position{}'}, err\n\t\t}}\n"

@@ -76,7 +76,7 @@ func receive(ctx context.Context, t *Transport, r *Request, handle func([]byte) 
 			content, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
 			return apiError(response, content)
 		}
-		return fmt.Errorf("%w: the event stream did not open", ErrTransport)
+		return fmt.Errorf("%w: the event stream did not open: %w", ErrTransport, cause(err))
 	}
 	defer socket.CloseNow()
 	if !timer.Stop() {
@@ -86,7 +86,7 @@ func receive(ctx context.Context, t *Transport, r *Request, handle func([]byte) 
 	for {
 		_, data, err := socket.Read(ctx)
 		if err != nil {
-			return fmt.Errorf("%w: the event stream was interrupted", ErrTransport)
+			return fmt.Errorf("%w: the event stream was interrupted: %w", ErrTransport, err)
 		}
 		if more, err := handle(data); err != nil || !more {
 			return err

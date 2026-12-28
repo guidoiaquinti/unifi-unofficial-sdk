@@ -1,7 +1,9 @@
 import { UnifiError, apiError } from "./errors.js";
 import { RETRY_STATUSES, type StreamTarget, type Transport, sleep } from "./http.js";
+import { reason } from "./reason.js";
 
 const MAX_MESSAGE = 16 * 1024 * 1024;
+const KEEP_ALIVE = 30_000;
 
 export interface StreamOptions {
   /** Aborting ends the stream without an error. */
@@ -83,6 +85,8 @@ async function* connect(target: StreamTarget, signal?: AbortSignal): AsyncGenera
   };
   const abort = () => finish();
   signal?.addEventListener("abort", abort, { once: true });
+  // Without this, a console that loses power leaves the stream waiting forever.
+  socket.on("upgrade", (response) => response.socket.setKeepAlive(true, KEEP_ALIVE));
   socket.on("message", (data) => {
     queue.push(data.toString());
     wake();
@@ -91,7 +95,8 @@ async function* connect(target: StreamTarget, signal?: AbortSignal): AsyncGenera
   socket.on("error", (error) => {
     const timedOut = error.message.includes("handshake has timed out");
     const kind = timedOut ? "timeout" : "transport";
-    finish(new Refused(new UnifiError(kind, "the event stream was interrupted or did not open"), true));
+    const text = `the event stream was interrupted or did not open: ${reason(error)}`;
+    finish(new Refused(new UnifiError(kind, text), true));
   });
   socket.on("unexpected-response", (_request, response) => {
     const chunks: Buffer[] = [];

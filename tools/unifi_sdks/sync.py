@@ -1,8 +1,8 @@
-"""Compare the live index with the lock, and deliberately move the lock forward."""
+"""Read the official contracts, and deliberately move the lock forward to them."""
 
 from pathlib import Path
 
-from .config import LANGUAGES, load_services
+from .config import load_services
 from .contract import Contract, parse_contract
 from .errors import FetchError, IndexFormatError, LockError
 from .fetch import INDEX_URL, MAX_CONTRACT_BYTES, MAX_INDEX_BYTES, fetch
@@ -33,26 +33,6 @@ def describe_change(lock: Lock, contract: Contract, url_version: str, language: 
     if old.semantic_sha256 == contract.semantic_sha256:
         return "only the formatting or the version number changed"
     return f"changed without a new version ({url_version})" if old.url_version == url_version else "new version"
-
-
-def discover(root: Path) -> tuple[list[str], bool]:
-    """Report every difference from the lock. Nothing is written."""
-    services, lock, lines, changed = read_index(), Lock(root), [], False
-    configured = load_services(root)
-    for slug in sorted(services):
-        if slug not in configured:
-            lines.append(
-                f"{slug}: new service in the index at {services[slug].version}; onboarding is a manual decision"
-            )
-            continue
-        contract = read_contract(services[slug])
-        states = {describe_change(lock, contract, services[slug].version, language) for language in LANGUAGES}
-        changed |= states != {"unchanged"}
-        lines.append(f"{slug}: {services[slug].version}, {', '.join(sorted(states))}")
-    for slug in sorted((set(configured) | set(lock.targets)) - set(services)):
-        lines.append(f"{slug}: missing from the index; keeping the last good contract")
-        changed = True
-    return lines, changed
 
 
 def sync(root: Path, only: str | None, languages: list[str]) -> list[str]:

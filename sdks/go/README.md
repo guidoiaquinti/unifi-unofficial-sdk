@@ -2,13 +2,13 @@
 
 Typed clients for the official UniFi APIs: Network, Protect, Mobility, InnerSpace and Site Manager.
 
-This is an independent community project. It is not affiliated with, endorsed by or supported by Ubiquiti.
+This is an independent community project, not affiliated with, endorsed by or supported by Ubiquiti.
 
 ```sh
 go get github.com/guidoiaquinti/unifi-unofficial-sdk/sdks/go
 ```
 
-It needs Go 1.26 or later. This program lists every device of every site on a console in your network:
+It needs Go 1.26 or later. This program lists the devices of every site on a console:
 
 ```go
 package main
@@ -42,18 +42,18 @@ func main() {
 }
 ```
 
-`UNIFI_CONSOLE_URL` is the address of the console, such as `https://unifi.local`. See **Certificates** below.
+`UNIFI_CONSOLE_URL` is the address of the console, such as `https://unifi.local`.
 
-- **Services.** Each service is its own package: `network`, `protect`, `mobility`, `innerspace` and `sitemanager`. A program
-  contains only the ones it imports.
-- **Cloud.** `network.NewCloud(consoleID, apiKey)` sends the same calls through `api.ui.com`. It needs
-  a Site Manager API key, which is not the key you create on the console.
-- **Certificates.** They are always verified. A console usually has its own, valid for the name `unifi.local` but not for its
-  address. [Connect to a console](https://github.com/guidoiaquinti/unifi-unofficial-sdk/blob/main/docs/certificates.md)
-  shows how to trust it with `core.WithRootCAs`.
-- **Errors.** Use `errors.Is(err, core.ErrNotFound)` for the kind of error, and `errors.As` with `*core.APIError` for its details.
+- **Services.** Each service is its own package: `network`, `protect`, `mobility`, `innerspace` and `sitemanager`.
+- **Cloud.** `network.NewCloud(consoleID, apiKey)` makes the same calls through `api.ui.com`. It needs a Site Manager
+  API key, not the key from the console.
+- **Certificates.** They are always verified, and a console usually makes its own. [Connect to a
+  console](https://github.com/guidoiaquinti/unifi-unofficial-sdk/blob/main/docs/certificates.md) shows how to trust it
+  with `core.WithRootCAs`.
+- **Errors.** Use `errors.Is(err, core.ErrNotFound)` for the kind of error, and `errors.As` with `*core.APIError` for
+  its details.
 - **Retries.** Reads are repeated a few times after temporary failures. Writes are sent once.
-- **Unknown data.** Fields and values that are newer than this SDK never make a response fail, and are kept.
-- **Older consoles.** `network.APIVersion` is the API version this package was built from. A console
-  that does not have an operation yet answers with `core.ErrNotFound`.
-- **Versions.** This package follows Semantic Versioning. Before 1.0, a new minor version can break code.
+- **Unknown data.** Fields and values that are newer than this SDK are kept, and never cause an error.
+- **Older consoles.** `network.APIVersion` is the API version of this package. An operation that a console does not have
+  yet returns `core.ErrNotFound`.
+- **Versions.** Before 1.0, a new minor version can break code.
