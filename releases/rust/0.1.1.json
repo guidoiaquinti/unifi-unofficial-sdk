@@ -33,6 +33,6 @@
     "unifi-unofficial-sdk-0.1.1.crate": "99a865c23aee37a0cc42a06292da61e4bf0a89e8b787ee27606b86ce301af511"
   },
   "notes": "## 0.1.1 (2026-12-28)\n\n### SDK\n\nInternal changes only.\n\nUnchanged services: InnerSpace v1.3.23, Mobility v1.0.0, Network v11.1.65, Protect v7.4.119, Site Manager v1.0.0.\n",
-  "published": false,
+  "published": true,
   "verified": false
 }
