@@ -34,6 +34,6 @@
     "unifi_unofficial_sdk-0.1.0.tar.gz": "3225ea85811aeff14e82ec60e5ee12fc2685424e578f1812f921bbf5482abf3c"
   },
   "notes": "## 0.1.0 (2026-12-28)\n\nFirst release. It covers these official APIs:\n\n- InnerSpace v1.3.23\n- Mobility v1.0.0\n- Network v11.1.65\n- Protect v7.4.119\n- Site Manager v1.0.0\n",
-  "published": false,
+  "published": true,
   "verified": false
 }
