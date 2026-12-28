@@ -15,6 +15,7 @@ official contract -> locked by hash -> normalized copy -> model -> one emitter p
 | `config/services.toml` | The services, how they connect and their path prefix |
 | `config/packages.toml` | Public package names |
 | `config/release.toml` | The release policy |
+| `config/notes.toml` | Changelog entries for the handwritten code |
 | `specs/lock/` | The contract that each service and language uses, by SHA-256 |
 | `specs/raw/` | The unchanged contracts |
 | `patches/` | Reviewed names, for the few cases where the official name does not work |
@@ -38,9 +39,8 @@ A schema feature that the model cannot express gets a simpler type, and `make co
 
 ## Packages
 
-Sources always have version `0.0.0`. `package.py` copies an SDK to a temporary directory,
-puts in the real names and version (`stamp.py`), and builds there. So a release needs no commit on the default
-branch, and a package gets its public name from `config/packages.toml`. Go's `/v2` path is added in the same way.
+Sources always have version `0.0.0`. `package.py` builds from a temporary copy, in which `stamp.py` puts the real
+version, the public name and Go's `/v2` path. So a release needs no commit on the default branch.
 
 The same input always gives the same bytes. That is how the tools know that a package did not change.
 
@@ -56,33 +56,32 @@ The same input always gives the same bytes. That is how the tools know that a pa
 | | report | Issues, state | Records the result |
 | Health | check | Issues, state | Reports stalled automation and keeps the schedules alive |
 
-Jobs that run generated code have no credentials, and jobs with credentials never run generated code. They also do not
-trust what they receive: a proposal may change only the files of one known service, and a release must have the
-expected name and version, matching hashes and a commit from the default branch. They read the state only from its branch.
-Results of an old run are refused, so repeating one cannot publish code that was reverted since.
+**Separation.** Jobs that run generated code have no credentials, and jobs with credentials never run generated code or
+trust what they receive. A proposal may change only the files of one known service. A release must have the expected
+name and version, matching hashes and a commit from the default branch. Results of an old run are refused, so repeating
+one cannot publish code that was reverted since.
 
-**Registries.** The publish job proves its identity with OIDC and gets tokens that expire within minutes. No registry token
-is stored on GitHub, for the first release either: `placeholder.py` writes the empty packages that npm and crates.io need
-before they accept OIDC.
+**Registries.** The publish job proves its identity with OIDC and gets tokens that expire within minutes. GitHub stores
+no registry token. npm and crates.io accept OIDC only for a package that exists, so `placeholder.py` writes empty ones
+for the first release.
 
-**What this does not cover.** Code that runs in evaluate or prepare still decides what a proposal or a package contains.
-A compromised development tool or test dependency could therefore publish bad code, although it cannot read a credential.
-The lock files pin every dependency by hash, and new versions are used only after seven days.
+**What this does not cover.** A compromised development tool or test dependency could publish bad code, because it runs
+in the jobs that decide what a package contains. It could not read a credential. The lock files pin every dependency by
+hash, and new versions are used only after seven days.
 
-**Upstream text.** Contracts are untrusted, and packages are published without a review. So text from a contract passes two
-independent barriers. `contract.py` and `ir.py` refuse paths and names with characters that could end a string, a
-comment or a line. Each emitter escapes what it writes. A contract that takes too long to read, build or test is an
-error like any other.
+**Upstream text.** Contracts are untrusted, and packages are published without a review. `contract.py` and `ir.py`
+refuse paths and names with characters that could end a string, a comment or a line, and each emitter escapes what it
+writes. A contract that takes too long to process is an error.
 
-**State.** The `automation-state` branch holds what must survive between runs: contracts waiting for confirmation
-and one manifest per release. The manifest fixes the version and the hashes before the first upload. The finished
-files are stored in a draft GitHub release, so a later run uploads the same files and never builds them again.
+**State.** The `automation-state` branch holds the contracts that wait for confirmation and one manifest per release.
+The manifest fixes the version and the hashes before the first upload. The finished files are stored in a draft GitHub
+release, so a later run uploads the same files and never builds them again.
 
-**Classification.** `diff.py` compares two contracts, and `surface.py` compares the public API of two built
-packages. The more severe result counts, and a change that cannot be explained counts as breaking. See
-[decision 0002](decisions/0002-api-comparison.md).
+**Classification.** `diff.py` compares two contracts, and `surface.py` compares the public API of two built packages.
+The more severe result counts, and a change that cannot be explained counts as breaking ([decision
+0002](decisions/0002-api-comparison.md)).
 
-**Version numbers.** Most new versions of a contract change only the number inside it. The update ignores those, so they
-cause no pull request and no release. The next real change brings the current number with it.
+**Version numbers.** Most new versions of a contract change only the number inside it. Those cause no pull request and
+no release. The next real change brings the current number with it.
 
 **Holds.** A failure holds one service in one language. Everything else in the package keeps releasing.
