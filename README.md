@@ -18,9 +18,10 @@ There is one package per language, and each contains a typed client for all five
 | Mobility | The cloud |
 | Site Manager | The cloud |
 
-Every documented operation is tested against a local mock server in all four languages. On a real console, only reading
-from Network was tested. See [compatibility](docs/compatibility.md) for the exact versions and limits. A console on
-your network usually has its own certificate: see [how to connect to it](docs/certificates.md).
+Every documented operation is tested against a local mock server in all four languages. On real consoles and the real
+cloud, only reading from Network and Site Manager was tested. See [compatibility](docs/compatibility.md) for the exact
+versions and limits. A console on your network usually has its own certificate: see
+[how to connect to it](docs/certificates.md).
 
 ## Use an SDK
 
