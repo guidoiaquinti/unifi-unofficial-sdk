@@ -4,6 +4,7 @@ import { reason } from "./reason.js";
 
 const MAX_MESSAGE = 16 * 1024 * 1024;
 const KEEP_ALIVE = 30_000;
+const MAX_WAITING = 16;
 
 export interface StreamOptions {
   /** Aborting ends the stream without an error. */
@@ -89,6 +90,7 @@ async function* connect(target: StreamTarget, signal?: AbortSignal): AsyncGenera
   socket.on("upgrade", (response) => response.socket.setKeepAlive(true, KEEP_ALIVE));
   socket.on("message", (data) => {
     queue.push(data.toString());
+    if (queue.length >= MAX_WAITING) socket.pause(); // The program is slower than the console.
     wake();
   });
   socket.on("close", () => finish());
@@ -102,17 +104,20 @@ async function* connect(target: StreamTarget, signal?: AbortSignal): AsyncGenera
     const chunks: Buffer[] = [];
     const status = response.statusCode ?? 0;
     const done = () => {
-      const text = Buffer.concat(chunks).toString();
-      const error = apiError(status, response.statusMessage ?? "", response.headers["retry-after"] ?? null, text);
+      const text = Buffer.concat(chunks).toString().replaceAll(target.headers["X-API-Key"]!, "***");
+      const retryAfter = response.headers["retry-after"] ?? null;
+      const error = apiError(status, response.statusMessage ?? "", retryAfter, text);
       finish(new Refused(error, RETRY_STATUSES.has(status)));
     };
     response.on("data", (chunk: Buffer) => chunks.push(chunk));
     response.on("end", done);
     response.on("error", done);
+    setTimeout(done, target.timeout).unref(); // The handshake's own timeout only notices silence.
   });
   try {
     for (;;) {
       const message = queue.shift();
+      if (queue.length === 0 && socket.isPaused) socket.resume();
       if (message !== undefined) yield message;
       else if (closed) break;
       else await new Promise<void>((resolve) => (wake = resolve));

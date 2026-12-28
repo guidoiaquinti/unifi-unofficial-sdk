@@ -41,7 +41,12 @@ async function stream(scenario: Scenario, result: Record<string, unknown>): Prom
   const stop = scenario.action === "stream-closed" ? { signal: AbortSignal.timeout(200) } : {};
   keepAlive = false;
   try {
-    for await (const event of client.subscribe.events(stop)) ids.push(event["type"]);
+    for await (const event of client.subscribe.events(stop)) {
+      ids.push(event["type"]);
+      if (scenario.action !== "stream-flood") continue;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      break;
+    }
   } finally {
     result["keepAlive"] = keepAlive;
   }

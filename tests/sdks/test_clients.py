@@ -10,7 +10,7 @@ import tarfile
 import zipfile
 
 import pytest
-from mock_server import HOST, KEY, console_certificate, serve
+from mock_server import FLOOD, HOST, KEY, console_certificate, serve
 from support import HERE, NODE, PYTHON, ROOT, cargo_env, run
 from unifi_sdks.config import load_packages
 from unifi_sdks.package import package
@@ -24,6 +24,7 @@ SCENARIOS = {
             "empty-page",
             "repeated-token",
             "unauthorized",
+            "echoed-key",
             "forbidden",
             "rate-limited",
             "rate-limited-for-an-hour",
@@ -54,6 +55,9 @@ SCENARIOS = {
     "post-unavailable": {"action": "query"},
     "stream": {"action": "stream"},
     "stream-unauthorized": {"action": "stream"},
+    "stream-echoed-key": {"action": "stream"},
+    "stream-endless-refusal": {"action": "stream", "timeoutMs": 700},
+    "stream-flood": {"action": "stream-flood"},
     "stream-redirect": {"action": "stream"},
     "stream-refused": {"action": "stream"},
     "stream-cloud": {"action": "stream-cloud"},
@@ -267,6 +271,19 @@ def test_streams_do_not_follow_redirects(outcome):
     assert failure(results["stream-redirect"]) == api_failure("api", 302, trace=None)
 
 
+def test_an_endless_refusal_of_a_stream_ends_in_time(outcome):
+    _, results, requests, _ = outcome
+    assert results["stream-endless-refusal"]["error"]["kind"] in ("authentication", "timeout")
+    assert all(request["open"] < 5 for request in requests["stream-endless-refusal"])
+
+
+def test_a_busy_program_does_not_collect_events(outcome):
+    """The program handles the first event for a second. Meanwhile the client must stop reading."""
+    _, results, requests, _ = outcome
+    assert results["stream-flood"]["ids"] == ["add"]
+    assert 0 < requests["stream-flood"][0]["sent"] < FLOOD
+
+
 def test_a_stream_can_be_stopped_while_it_connects(outcome):
     _, results, _, _ = outcome
     assert results["stream-closed"]["ids"] == []
@@ -330,7 +347,11 @@ def test_a_console_certificate_is_trusted_only_for_its_name(outcome):
 
 
 def test_the_api_key_is_never_shown(outcome):
+    """Not even if the server repeats it in an error."""
     _, results, _, output = outcome
+    for name in ("echoed-key", "stream-echoed-key"):
+        assert failure(results[name]) == api_failure("authentication", 401, "unauthorized"), name
+        assert "no such key: ***" in results[name]["error"]["text"], name
     assert results["get"]["debug"]
     assert KEY not in output
     assert "pass" not in json.dumps(results["url-with-password"])

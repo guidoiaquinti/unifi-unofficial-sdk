@@ -98,6 +98,10 @@ func stream(s scenario, result map[string]any, options []core.Option) error {
 			return err
 		}
 		ids = append(ids, kindOf(event))
+		if s.Action == "stream-flood" {
+			time.Sleep(time.Second)
+			break
+		}
 	}
 	return nil
 }

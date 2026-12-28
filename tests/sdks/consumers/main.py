@@ -5,6 +5,7 @@ import json
 import ssl
 import sys
 import threading
+import time
 
 from unifi_unofficial_sdk.core import RetryPolicy
 from unifi_unofficial_sdk.core import errors as e
@@ -39,7 +40,7 @@ def open_client(scenario, protect, site_manager):
     retries = scenario.get("retries")
     options |= {"retry": RetryPolicy(max_retries=retries) if retries else RetryPolicy(base_delay=0.01)}
     options |= {"ssl_context": CONTEXT}
-    if scenario["action"] in ("stream", "stream-closed"):
+    if scenario["action"] in ("stream", "stream-closed", "stream-flood"):
         return protect.local(**options)
     if scenario["action"] == "stream-cloud":
         return protect.cloud(console_id="AB12:34", **options)
@@ -58,6 +59,10 @@ def execute(client, action, item, result):
             threading.Timer(0.2, events.close).start()
         for event in events:
             result["ids"].append(event.type)
+            if action == "stream-flood":
+                time.sleep(1)
+                events.close()
+                break
     elif action == "devices":
         client.devices.list(host_ids=["a", "b&c"])
     elif action == "get":
@@ -79,6 +84,10 @@ async def execute_async(client, action, item, result):
             asyncio.get_running_loop().call_later(0.2, lambda: TASKS.append(asyncio.create_task(events.close())))
         async for event in events:
             result["ids"].append(event.type)
+            if action == "stream-flood":
+                await asyncio.sleep(1)
+                await events.close()
+                break
     elif action == "devices":
         await client.devices.list(host_ids=["a", "b&c"])
     elif action == "get":

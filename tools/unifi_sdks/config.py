@@ -1,5 +1,6 @@
 """Typed access to config/."""
 
+import os
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +12,11 @@ ROOT = Path(__file__).resolve().parents[2]
 CARGO_SETTINGS = {"CARGO_BUILD_JOBS": "4", "CARGO_INCREMENTAL": "0", "CARGO_PROFILE_DEV_DEBUG": "0"}
 
 LANGUAGES = ("go", "python", "rust", "typescript")
+
+
+def without_token() -> dict[str, str]:
+    """The environment for programs that run code of the SDKs or of their dependencies."""
+    return {name: value for name, value in os.environ.items() if name not in ("GH_TOKEN", "GITHUB_TOKEN")}
 
 
 def read(root: Path, name: str) -> dict:

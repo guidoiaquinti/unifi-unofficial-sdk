@@ -225,7 +225,7 @@ impl Transport {
         let opening = async {
             let response = response.await.map_err(|error| failure(&error, request))?;
             if response.status() != StatusCode::SWITCHING_PROTOCOLS {
-                return Err(read_error(response, request).await);
+                return Err(self.read_error(response, request).await);
             }
             let accept = response.headers().get(header::SEC_WEBSOCKET_ACCEPT);
             if accept.map(header::HeaderValue::as_bytes) != Some(derive_accept_key(key.as_bytes()).as_bytes()) {
@@ -325,7 +325,7 @@ impl Transport {
         }
         let response = builder.send().await.map_err(|error| failure(&error, request))?;
         if !response.status().is_success() {
-            return Err(read_error(response, request).await);
+            return Err(self.read_error(response, request).await);
         }
         let content_type = header_text(&response, header::CONTENT_TYPE);
         let content = response.bytes().await.map_err(|error| failure(&error, request))?;
@@ -333,6 +333,20 @@ impl Transport {
             content: content.to_vec(),
             content_type,
         })
+    }
+
+    /// Programs log errors, so the API key is removed in case the server repeats it.
+    async fn read_error(&self, response: reqwest::Response, request: &Request) -> Error {
+        let status = response.status();
+        let retry_after = header_text(&response, header::RETRY_AFTER);
+        match response.bytes().await {
+            Ok(content) => {
+                let key = String::from_utf8_lossy(self.key.as_bytes());
+                let content = String::from_utf8_lossy(&content).replace(key.as_ref(), "***");
+                Error::Api(Box::new(api_error(status, retry_after, content.as_bytes())))
+            }
+            Err(error) => failure(&error, request),
+        }
     }
 }
 
@@ -364,15 +378,6 @@ fn cause(error: &reqwest::Error) -> String {
 
 fn header_text(response: &reqwest::Response, name: header::HeaderName) -> Option<String> {
     response.headers().get(name)?.to_str().ok().map(str::to_owned)
-}
-
-async fn read_error(response: reqwest::Response, request: &Request) -> Error {
-    let status = response.status();
-    let retry_after = header_text(&response, header::RETRY_AFTER);
-    match response.bytes().await {
-        Ok(content) => Error::Api(Box::new(api_error(status, retry_after, &content))),
-        Err(error) => failure(&error, request),
-    }
 }
 
 fn api_error(status: StatusCode, retry_after: Option<String>, content: &[u8]) -> ApiError {

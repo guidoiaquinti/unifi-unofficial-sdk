@@ -93,8 +93,12 @@ def parse_retry_after(value: str | None) -> float | None:
     return max(0.0, (when - datetime.datetime.now(datetime.UTC)).total_seconds())
 
 
-def api_error(status: int, reason: str, retry_after: str | None, body: str) -> ApiError:
-    """Build the error for a response. Services name these fields differently, so each has a fallback."""
+def api_error(status: int, reason: str, retry_after: str | None, body: str, key: str) -> ApiError:
+    """Build the error for a response. Services name these fields differently, so each has a fallback.
+
+    Programs log errors, so the API key is removed in case the server repeats it.
+    """
+    body = body.replace(key, "***")
     try:
         data = json.loads(body)
     except ValueError:

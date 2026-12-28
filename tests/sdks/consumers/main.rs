@@ -70,6 +70,10 @@ async fn execute(scenario: &Value, certificate: &Certificate, result: &mut Value
         while let Some(event) = events.next().await {
             let event = json!(event?);
             result["ids"].as_array_mut().unwrap().push(event["type"].clone());
+            if text("action") == "stream-flood" {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                break;
+            }
         }
         return Ok(());
     }

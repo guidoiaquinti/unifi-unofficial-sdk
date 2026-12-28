@@ -71,12 +71,14 @@ class Stream(Generic[T]):
         from websockets.exceptions import InvalidStatus
         from websockets.sync.client import ClientConnection, connect
 
+        key = self._options["additional_headers"]["X-API-Key"]
+
         class Connection(ClientConnection):
             def handshake(self, *args: Any, **kwargs: Any) -> None:
                 try:
                     super().handshake(*args, **kwargs)
                 except InvalidStatus as cause:
-                    raise _Refused(cause.response) from None
+                    raise _Refused(cause.response, key) from None
 
         return connect(self._url, create_connection=Connection, **self._options)
 
@@ -146,12 +148,14 @@ class AsyncStream(Generic[T]):
         from websockets.asyncio.client import ClientConnection, connect
         from websockets.exceptions import InvalidStatus
 
+        key = self._options["additional_headers"]["X-API-Key"]
+
         class Connection(ClientConnection):
             async def handshake(self, *args: Any, **kwargs: Any) -> None:
                 try:
                     await super().handshake(*args, **kwargs)
                 except InvalidStatus as cause:
-                    raise _Refused(cause.response) from None
+                    raise _Refused(cause.response, key) from None
 
         return await connect(self._url, create_connection=Connection, **self._options)
 
@@ -176,10 +180,10 @@ class _Refused(Exception):
     """The server answered, but not with an event stream. Raised inside the handshake, because the library would
     follow a redirect and send the API key to the other address."""
 
-    def __init__(self, response: Response) -> None:
+    def __init__(self, response: Response, key: str) -> None:
         body = (response.body or b"").decode(errors="replace")
         after = response.headers.get("Retry-After")
-        self.error = api_error(response.status_code, response.reason_phrase, after, body)
+        self.error = api_error(response.status_code, response.reason_phrase, after, body, key)
 
 
 def _options(url: str, headers: Mapping[str, str], context: ssl.SSLContext | None, timeout: float) -> dict[str, Any]:

@@ -258,6 +258,7 @@ class _Exchange:
         elif body is not None:
             self.request["json"] = to_raw(body)
         self._name = f"{method} {path}"
+        self._key = connection.key
         self._retry = connection.retry
         self._retries = connection.retry.max_retries if method in ("GET", "HEAD") else 0
         self._attempt = 0
@@ -267,9 +268,8 @@ class _Exchange:
         error: ApiError | TransportError
         least = 0.0
         if isinstance(outcome, httpx.Response):
-            error = api_error(
-                outcome.status_code, outcome.reason_phrase, outcome.headers.get("Retry-After"), outcome.text
-            )
+            after = outcome.headers.get("Retry-After")
+            error = api_error(outcome.status_code, outcome.reason_phrase, after, outcome.text, self._key)
             least = error.retry_after or 0
             if outcome.status_code not in RETRY_STATUSES or least > _MAX_RETRY_AFTER:
                 raise error
