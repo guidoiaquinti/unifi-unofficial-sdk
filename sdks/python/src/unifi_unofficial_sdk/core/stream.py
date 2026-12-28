@@ -137,8 +137,9 @@ class AsyncStream(Generic[T]):
                 await self._disconnect()
             if self._closed.is_set():
                 return
+            delay = _delay(error, self._retry, failures)
             with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(self._closed.wait(), _delay(error, self._retry, failures))
+                await asyncio.wait_for(self._closed.wait(), delay)
             failures += 1
 
     async def _connect(self) -> AsyncClientConnection:

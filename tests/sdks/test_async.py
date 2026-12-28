@@ -6,10 +6,10 @@ import time
 
 import httpx
 import pytest
-from mock_server import KEY, serve
+from mock_server import KEY, console_certificate, serve
 from unifi_unofficial_sdk.core import RetryPolicy, TransportError
-from unifi_unofficial_sdk.protect import AsyncProtect
-from unifi_unofficial_sdk.site_manager import AsyncSiteManager
+from unifi_unofficial_sdk.protect import AsyncProtect, Protect
+from unifi_unofficial_sdk.site_manager import AsyncSiteManager, SiteManager
 
 
 @pytest.fixture
@@ -143,3 +143,38 @@ def test_connection_errors_do_not_blame_an_earlier_error(server):
 
     with pytest.raises(TransportError, match="disconnected"):
         asyncio.run(main())
+
+
+def test_a_failed_stream_leaves_nothing_behind(server, recwarn):
+    async def main():
+        async with AsyncProtect.local(**options(server, "stream"), retry=RetryPolicy(base_delay=0.01)) as client:
+            return [event async for event in client.subscribe.events()]
+
+    with pytest.raises(TransportError):
+        asyncio.run(main())
+    assert [str(warning.message) for warning in recwarn] == []
+
+
+def test_an_unknown_certificate_is_refused_by_default(tmp_path):
+    """The other tests pass an `ssl_context`. This one covers both clients without it."""
+
+    async def request(settings):
+        async with AsyncSiteManager.cloud(**settings) as client:
+            await client.hosts.list()
+
+    async def stream(settings):
+        async with AsyncProtect.local(**settings) as client:
+            await anext(aiter(client.subscribe.events()))
+
+    calls = [
+        lambda settings: SiteManager.cloud(**settings).hosts.list(),
+        lambda settings: next(iter(Protect.local(**settings).subscribe.events())),
+        lambda settings: asyncio.run(request(settings)),
+        lambda settings: asyncio.run(stream(settings)),
+    ]
+    with serve(console_certificate(tmp_path)) as server:
+        url = f"https://localhost:{server.server_address[1]}"
+        for call in calls:
+            with pytest.raises(TransportError, match="CERTIFICATE_VERIFY_FAILED"):
+                call({"api_key": KEY, "base_url": url, "retry": RetryPolicy(max_retries=0)})
+        assert not server.requests
