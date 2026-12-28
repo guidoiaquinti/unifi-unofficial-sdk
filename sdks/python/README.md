@@ -26,6 +26,28 @@ with Network.local(
 
 `UNIFI_CONSOLE_URL` is the address of the console, such as `https://unifi.local`.
 
+Every client has an asynchronous twin with the same operations, for programs that use `asyncio`:
+
+```python
+import asyncio
+import os
+
+from unifi_unofficial_sdk.network import AsyncNetwork
+
+
+async def main() -> None:
+    async with AsyncNetwork.local(
+        base_url=os.environ["UNIFI_CONSOLE_URL"],
+        api_key=os.environ["UNIFI_LOCAL_KEY"],
+    ) as client:
+        async for site in client.sites.iter_all():
+            async for device in client.devices.iter_all(site_id=site.id):
+                print(f"{site.name}: {device.name} ({device.model})")
+
+
+asyncio.run(main())
+```
+
 - **Services.** Each service is its own module: `network`, `protect`, `mobility`, `innerspace` and `site_manager`.
 - **Cloud.** `Network.cloud(console_id=..., api_key=...)` makes the same calls through `api.ui.com`. It needs a Site
   Manager API key, not the key from the console.

@@ -17,7 +17,7 @@ def arms(service: Service, language: str) -> str:
 
 
 def python(services: list[tuple[ServiceConfig, Service]]) -> str:
-    out = "from support_calls import UPLOAD, first, same\n"
+    out = "from support_calls import UPLOAD, collect, first, same\n"
     out += "from unifi_unofficial_sdk.core.model import list_of, map_of, open_enum\n"
     clients = ""
     for config, service in services:
@@ -32,7 +32,7 @@ def python(services: list[tuple[ServiceConfig, Service]]) -> str:
             table = table.replace(f"={kind.name}.from_raw", f"={module}.models.{kind.name}.from_raw")
         out += f"from unifi_unofficial_sdk import {module}\n"
         clients += f"\n{module.upper()} = {{\n{table}}}\n"
-        clients += f"SERVICES[{json.dumps(config.slug)}] = ({module}.{name}, {module.upper()})\n"
+        clients += f"SERVICES[{json.dumps(config.slug)}] = ({module}.{name}, {module}.Async{name}, {module.upper()})\n"
     return out + "\nSERVICES = {}\n" + clients
 
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import random
+import asyncio
 import re
 import ssl
 import time
@@ -14,16 +14,18 @@ from urllib.parse import quote, urlencode, urlsplit
 import httpx
 
 from .._version import __version__
-from .errors import ApiError, ConfigurationError, DecodeError, RequestTimeoutError, TransportError, api_error
+from .errors import ApiError, ConfigurationError, DecodeError, RequestTimeoutError, TransportError, api_error, reason
 from .model import to_raw
-from .stream import Stream
+from .retry import RETRY_STATUSES, backoff
+from .stream import AsyncStream, Stream
 
 CLOUD_URL = "https://api.ui.com"
 AGENT = f"unifi-unofficial-sdk-python/{__version__}"
-_RETRY_STATUSES = frozenset({408, 429, 502, 503, 504})
 _LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
 _CONSOLE_ID = re.compile(r"[A-Za-z0-9:_-]+")
 _MAX_RETRY_AFTER = 60.0
+
+StreamTarget = tuple[str, dict[str, str], ssl.SSLContext | None, float, "RetryPolicy"]
 
 
 @dataclass(frozen=True)
@@ -90,19 +92,12 @@ class Transport:
         http_client: httpx.Client | None = None,
         streams: bool = True,
     ) -> None:
-        if not api_key or not api_key.isascii() or not api_key.isprintable() or " " in api_key:
-            raise ConfigurationError("api_key is empty or contains invalid characters")
-        self._base = check_origin(origin) + prefix
-        self._key = api_key
-        self._timeout = timeout
-        self._retry = retry or RetryPolicy()
+        self._connection = _Connection(origin, prefix, api_key, timeout, retry, ssl_context, streams)
         self._owned = http_client is None
-        self._ssl = ssl_context
-        self._streams = streams
         self._client = http_client or httpx.Client(verify=ssl_context or True)
 
     def __repr__(self) -> str:
-        return f"Transport(base={self._base!r}, api_key='***')"
+        return f"Transport({self._connection})"
 
     def close(self) -> None:
         if self._owned:
@@ -121,20 +116,173 @@ class Transport:
         empty: bool = False,
         timeout: float | None = None,
     ) -> Any:
+        exchange = _Exchange(self._connection, method, path, query, header, body, binary, timeout)
+        while True:
+            outcome: httpx.Response | httpx.TransportError
+            try:
+                outcome = self._client.request(**exchange.request)
+            except httpx.TransportError as cause:
+                outcome = cause
+            if isinstance(outcome, httpx.Response) and outcome.is_success:
+                return exchange.result(outcome, decode, binary, empty)
+            time.sleep(exchange.delay(outcome))
+
+    def stream(self, path: str, *, query: Mapping[str, Any] | None = None, decode: Callable[[Any], Any]) -> Stream[Any]:
+        return Stream(*self._connection.stream(path, query), decode)
+
+
+class AsyncTransport:
+    """Like `Transport`, for programs that use asyncio."""
+
+    def __init__(
+        self,
+        *,
+        origin: str,
+        prefix: str,
+        api_key: str,
+        timeout: float = 30.0,
+        retry: RetryPolicy | None = None,
+        ssl_context: ssl.SSLContext | None = None,
+        http_client: httpx.AsyncClient | None = None,
+        streams: bool = True,
+    ) -> None:
+        self._connection = _Connection(origin, prefix, api_key, timeout, retry, ssl_context, streams)
+        self._owned = http_client is None
+        self._client = http_client or httpx.AsyncClient(verify=ssl_context or True)
+
+    def __repr__(self) -> str:
+        return f"AsyncTransport({self._connection})"
+
+    async def close(self) -> None:
+        if self._owned:
+            await self._client.aclose()
+
+    async def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        query: Mapping[str, Any] | None = None,
+        header: Mapping[str, Any] | None = None,
+        body: Any = None,
+        decode: Callable[[Any], Any] | None = None,
+        binary: bool = False,
+        empty: bool = False,
+        timeout: float | None = None,
+    ) -> Any:
+        exchange = _Exchange(self._connection, method, path, query, header, body, binary, timeout)
+        while True:
+            outcome: httpx.Response | httpx.TransportError
+            try:
+                outcome = await self._client.request(**exchange.request)
+            except httpx.TransportError as cause:
+                outcome = cause
+            if isinstance(outcome, httpx.Response) and outcome.is_success:
+                return exchange.result(outcome, decode, binary, empty)
+            await asyncio.sleep(exchange.delay(outcome))
+
+    def stream(
+        self, path: str, *, query: Mapping[str, Any] | None = None, decode: Callable[[Any], Any]
+    ) -> AsyncStream[Any]:
+        return AsyncStream(*self._connection.stream(path, query), decode)
+
+
+class _Connection:
+    """Where requests go, and how."""
+
+    def __init__(
+        self,
+        origin: str,
+        prefix: str,
+        api_key: str,
+        timeout: float,
+        retry: RetryPolicy | None,
+        ssl_context: ssl.SSLContext | None,
+        streams: bool,
+    ) -> None:
+        if not api_key or not api_key.isascii() or not api_key.isprintable() or " " in api_key:
+            raise ConfigurationError("api_key is empty or contains invalid characters")
+        self.base = check_origin(origin) + prefix
+        self.key = api_key
+        self.timeout = timeout
+        self.retry = retry or RetryPolicy()
+        self.ssl = ssl_context
+        self.streams = streams
+
+    def __repr__(self) -> str:
+        return f"base={self.base!r}, api_key='***'"
+
+    def stream(self, path: str, query: Mapping[str, Any] | None) -> StreamTarget:
+        """What a stream needs to connect."""
+        if not self.streams:
+            raise ConfigurationError(
+                "event streams need a local connection; the cloud connector is not documented for them"
+            )
+        pairs = _query(query or {})
+        url = "ws" + self.base.removeprefix("http") + path + ("?" + urlencode(pairs) if pairs else "")
+        return url, {"X-API-Key": self.key, "User-Agent": AGENT}, self.ssl, self.timeout, self.retry
+
+
+class _Exchange:
+    """One operation: what to send, whether to send it again, and what it returns."""
+
+    def __init__(
+        self,
+        connection: _Connection,
+        method: str,
+        path: str,
+        query: Mapping[str, Any] | None,
+        header: Mapping[str, Any] | None,
+        body: Any,
+        binary: bool,
+        timeout: float | None,
+    ) -> None:
         headers = {
             "Accept": "*/*" if binary else "application/json",
             "User-Agent": AGENT,
         }
         headers |= {name: str(to_raw(value)) for name, value in (header or {}).items() if value is not None}
-        headers["X-API-Key"] = self._key
-        options: dict[str, Any] = {"headers": headers, "params": _query(query or {})}
+        headers["X-API-Key"] = connection.key
+        self.request: dict[str, Any] = {
+            "method": method,
+            "url": connection.base + path,
+            "headers": headers,
+            "params": _query(query or {}),
+            "timeout": connection.timeout if timeout is None else timeout,
+            "follow_redirects": False,
+        }
         if isinstance(body, bytes):
-            options["content"] = body
+            self.request["content"] = body
         elif isinstance(body, Upload):
-            options["files"] = {"file": (body.filename, body.content, body.content_type)}
+            self.request["files"] = {"file": (body.filename, body.content, body.content_type)}
         elif body is not None:
-            options["json"] = to_raw(body)
-        response = self._send(method, path, options, self._timeout if timeout is None else timeout)
+            self.request["json"] = to_raw(body)
+        self._name = f"{method} {path}"
+        self._retry = connection.retry
+        self._retries = connection.retry.max_retries if method in ("GET", "HEAD") else 0
+        self._attempt = 0
+
+    def delay(self, outcome: httpx.Response | httpx.TransportError) -> float:
+        """How long to wait before the next attempt. Raises the error if there is none."""
+        error: ApiError | TransportError
+        least = 0.0
+        if isinstance(outcome, httpx.Response):
+            error = api_error(
+                outcome.status_code, outcome.reason_phrase, outcome.headers.get("Retry-After"), outcome.text
+            )
+            least = error.retry_after or 0
+            if outcome.status_code not in RETRY_STATUSES or least > _MAX_RETRY_AFTER:
+                raise error
+        elif isinstance(outcome, httpx.TimeoutException):
+            error = RequestTimeoutError(f"{self._name}: no response within {self.request['timeout']} seconds")
+        else:
+            error = TransportError(f"{self._name}: {reason(outcome)}")
+        if self._attempt >= self._retries:
+            raise error
+        self._attempt += 1
+        return max(backoff(self._retry, self._attempt - 1), least)
+
+    def result(self, response: httpx.Response, decode: Callable[[Any], Any] | None, binary: bool, empty: bool) -> Any:
         if binary:
             return Download(response.content, response.headers.get("Content-Type"))
         if empty:
@@ -142,49 +290,11 @@ class Transport:
         try:
             data = response.json()
         except ValueError:
-            reason = "the response is not valid JSON"
+            text = "the response is not valid JSON"
             if response.headers.get("Content-Type", "").startswith("text/html"):
-                reason = "the response is a web page, which a console sends if the application is not installed"
-            raise DecodeError(f"{method} {path}: {reason}") from None
+                text = "the response is a web page, which a console sends if the application is not installed"
+            raise DecodeError(f"{self._name}: {text}") from None
         return decode(data) if decode else data
-
-    def stream(self, path: str, *, query: Mapping[str, Any] | None = None, decode: Callable[[Any], Any]) -> Stream[Any]:
-        if not self._streams:
-            raise ConfigurationError(
-                "event streams need a local connection; the cloud connector is not documented for them"
-            )
-        pairs = _query(query or {})
-        url = "ws" + self._base.removeprefix("http") + path + ("?" + urlencode(pairs) if pairs else "")
-        headers = {"X-API-Key": self._key, "User-Agent": AGENT}
-        return Stream(url, headers, self._ssl, self._timeout, self._retry, decode)
-
-    def _send(self, method: str, path: str, options: dict[str, Any], timeout: float) -> httpx.Response:
-        retries = self._retry.max_retries if method in ("GET", "HEAD") else 0
-        attempt = 0
-        while True:
-            error: ApiError | TransportError
-            delay = random.uniform(0, min(self._retry.max_delay, self._retry.base_delay * 2**attempt))  # noqa: S311
-            try:
-                response = self._client.request(
-                    method, self._base + path, timeout=timeout, follow_redirects=False, **options
-                )
-            except httpx.TimeoutException:
-                error = RequestTimeoutError(f"{method} {path}: no response within {timeout} seconds")
-            except httpx.TransportError as cause:
-                error = TransportError(f"{method} {path}: {cause or type(cause).__name__}")
-            else:
-                if response.is_success:
-                    return response
-                error = api_error(
-                    response.status_code, response.reason_phrase, response.headers.get("Retry-After"), response.text
-                )
-                if response.status_code not in _RETRY_STATUSES or (error.retry_after or 0) > _MAX_RETRY_AFTER:
-                    raise error
-                delay = max(delay, error.retry_after or 0)
-            if attempt >= retries:
-                raise error
-            attempt += 1
-            time.sleep(delay)
 
 
 def _query(values: Mapping[str, Any]) -> list[tuple[str, str]]:

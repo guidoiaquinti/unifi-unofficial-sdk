@@ -3,6 +3,7 @@
 Each request must match the contract exactly, and each response must come back without losing a field.
 """
 
+import itertools
 import json
 import shutil
 import sys
@@ -90,8 +91,9 @@ def outcome(request, tmp_path_factory):
     for config, service in services:
         seen = set()
         for case in build_cases(service):
-            for mode in modes(config, case, case.operation in seen):
-                keys.append({"mode": mode, "key": f"case-{len(cases)}"})
+            chosen = modes(config, case, case.operation in seen)
+            for client, mode in itertools.product(["", "async"] if language == "python" else [""], chosen):
+                keys.append({"mode": mode, "key": f"case-{len(cases)}", "client": client})
                 prefixes.append({"cloud": CONSOLE + config.prefix, "local": config.prefix, "direct": ""}[mode])
                 cases.append(case)
             seen.add(case.operation)

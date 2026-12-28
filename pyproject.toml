@@ -21,7 +21,7 @@ dev = [
 package = false
 
 [tool.pytest.ini_options]
-pythonpath = ["tools", "tests/sdks"]
+pythonpath = ["tools", "tests/sdks", "sdks/python/src"]
 testpaths = ["tests"]
 
 [tool.ruff]

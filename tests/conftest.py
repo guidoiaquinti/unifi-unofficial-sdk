@@ -1,6 +1,6 @@
 import pytest
 
-LANGUAGES = ("go", "python", "rust", "typescript")
+LANGUAGES = ("go", "python-async", "python", "rust", "typescript")
 
 
 def pytest_addoption(parser):

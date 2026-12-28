@@ -3,6 +3,9 @@ from __future__ import annotations
 import datetime
 import email.utils
 import json
+import os
+import socket
+import ssl
 
 
 class UnifiError(Exception):
@@ -110,3 +113,19 @@ def api_error(status: int, reason: str, retry_after: str | None, body: str) -> A
         retry_after=parse_retry_after(retry_after),
         body=body[:4096],
     )
+
+
+def reason(error: BaseException) -> str:
+    """Why a connection failed. With asyncio, only the first cause says it.
+
+    The implicit context is not followed, because it can be an error that the program was handling already.
+    """
+    cause: BaseException | None = error
+    while cause:
+        if isinstance(cause, OSError) and cause.errno and not isinstance(cause, (ssl.SSLError, socket.gaierror)):
+            return f"[Errno {cause.errno}] {os.strerror(cause.errno)}"
+        if isinstance(cause, BaseExceptionGroup):
+            cause = cause.exceptions[0]
+        else:  # httpcore keeps the original error only as an argument.
+            cause = cause.__cause__ or next((item for item in cause.args if isinstance(item, BaseException)), None)
+    return str(error) or type(error).__name__

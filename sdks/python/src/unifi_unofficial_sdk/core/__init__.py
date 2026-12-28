@@ -14,13 +14,15 @@ from .errors import (
     TransportError,
     UnifiError,
 )
-from .http import Download, RetryPolicy, Transport, Upload
+from .http import AsyncTransport, Download, RetryPolicy, Transport, Upload
 from .model import UNSET, Model, UnknownVariant
-from .stream import Stream
+from .stream import AsyncStream, Stream
 
 __all__ = [
     "UNSET",
     "ApiError",
+    "AsyncStream",
+    "AsyncTransport",
     "AuthenticationError",
     "ConfigurationError",
     "DecodeError",

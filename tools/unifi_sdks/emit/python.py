@@ -141,7 +141,7 @@ class Emitter:
         reserved = ("body", "timeout")
         return unique([p.wire for p in op.params], lambda w: ident(w) + ("_" if snake(w) in reserved else ""))
 
-    def operation(self, op: Operation) -> str:
+    def operation(self, op: Operation, asynchronous: bool) -> str:
         names = self.names(op)
         method = ident(op.name)
         path = template(op, lambda p: f"{{segment({names[p.wire]})}}", in_fstring)
@@ -151,9 +151,10 @@ class Emitter:
             else ""
         )
         returns = self.hint(op.response, sequence="List") if op.response else "None"
-        out = f"\n    def {method}(\n        self,\n{self.signature(list(op.params), names)}{body}"
+        prefix, wait = ("async ", "await ") if asynchronous and not op.stream else ("", "")
+        out = f"\n    {prefix}def {method}(\n        self,\n{self.signature(list(op.params), names)}{body}"
         out += f"        timeout: float | None = None,\n    ) -> {returns}:\n" + doc(summary(op), "        ")
-        out += f'        return self._transport.request(\n            "{op.method}",\n            f"{path}",\n'
+        out += f'        return {wait}self._transport.request(\n            "{op.method}",\n            f"{path}",\n'
         for location in ("query", "header"):
             chosen = [p for p in op.params if p.location == location]
             if chosen:
@@ -165,7 +166,7 @@ class Emitter:
             if all(p.location == "path" for p in op.params):
                 out = out.replace("        *,\n", "")
             out = out.replace("        timeout: float | None = None,\n", "").replace(
-                f"-> {returns}:", f"-> Stream[{returns}]:"
+                f"-> {returns}:", f"-> {'Async' if asynchronous else ''}Stream[{returns}]:"
             )
             out = out.replace(f'transport.request(\n            "{op.method}",', "transport.stream(")
             return out + f"            decode={self.decoder(op.response)},\n        )\n"
@@ -176,16 +177,18 @@ class Emitter:
         elif decoder := self.decoder(op.response):
             out += f"            decode={decoder},\n"
         out += "            timeout=timeout,\n        )\n"
-        return out + (self.iterator(op, names, method) if op.pagination else "")
+        return out + (self.iterator(op, names, method, asynchronous) if op.pagination else "")
 
-    def iterator(self, op: Operation, names: dict[str, str], method: str) -> str:
+    def iterator(self, op: Operation, names: dict[str, str], method: str, asynchronous: bool) -> str:
         cursor = "nextToken" if op.pagination.style == "token" else "offset"
         params = [p for p in op.params if p.wire != cursor]
         name = "iter_all" if method == "list" else f"iter_{method.removeprefix('list_')}"
         out = (
             f"\n    def {name}(\n        self,\n{self.signature(params, names)}        timeout: float | None = None,\n"
         )
-        out += f"    ) -> Iterator[{self.hint(op.pagination.item, sequence='List')}]:\n"
+        out += (
+            f"    ) -> {'Async' if asynchronous else ''}Iterator[{self.hint(op.pagination.item, sequence='List')}]:\n"
+        )
         out += doc("Yield every item, requesting further pages only when they are needed.", "        ")
         largest = {"limit": f"{op.pagination.largest} if limit is None else "} if op.pagination.largest else {}
         passed = "".join(
@@ -194,7 +197,8 @@ class Emitter:
             else f"{names[p.wire]}={largest.get(p.wire, '')}{names[p.wire]}, "
             for p in params
         )
-        out += f"        return iterate_{op.pagination.style}(\n            lambda cursor: self.{method}("
+        suffix = "_async" if asynchronous else ""
+        out += f"        return iterate_{op.pagination.style}{suffix}(\n            lambda cursor: self.{method}("
         total = f",\n            total={literal(op.pagination.total)}" if op.pagination.total else ""
         return out + f"{passed}{names[cursor]}=cursor, timeout=timeout){total}\n        )\n"
 
@@ -218,13 +222,13 @@ class Emitter:
                 call = f"c.{ident(op.group)}.{every}({', '.join(args)})"
                 cursor = names["nextToken" if op.pagination.style == "token" else "offset"]
                 call = ", ".join(part for part in args if not part.startswith(f"{cursor}="))
-                out += f"    {literal(name + '#all')}: lambda c, a: list(c.{ident(op.group)}.{every}({call})),\n"
+                out += f"    {literal(name + '#all')}: lambda c, a: collect(c.{ident(op.group)}.{every}({call})),\n"
         return out
 
     def wrapped(self, kind: Type) -> str:
         return (self.decoder(kind) or "same").replace("decode_", "m.decode_").replace("open_enum(", "open_enum(m.")
 
-    def api(self) -> str:
+    def api(self, *, asynchronous: bool = False) -> str:
         used = sorted(
             {
                 name
@@ -235,21 +239,25 @@ class Emitter:
             | {name for op in self.service.operations if op.pagination for name in refs(op.pagination.item)}
         )
         used += [f"decode_{snake(name)}" for name in used if isinstance(self.kinds[name], Union)]
+        prefix, suffix = ("Async", "_async") if asynchronous else ("", "")
         out = f"# {header(self.service)}\nfrom __future__ import annotations\n\n"
-        out += "from collections.abc import Iterator\nfrom typing import Any, List\n\n"
-        out += "from ...core import Download, Transport, Upload\nfrom ...core.http import segment\n"
+        out += f"from collections.abc import {prefix}Iterator\nfrom typing import Any, List\n\n"
+        out += f"from ...core import Download, {prefix}Transport, Upload\nfrom ...core.http import segment\n"
         out += "from ...core.model import list_of, map_of, open_enum\n"
-        out += "from ...core.pagination import iterate_offset, iterate_token\n"
-        out += "from ...core.stream import Stream\n"
+        out += f"from ...core.pagination import iterate_offset{suffix}, iterate_token{suffix}\n"
+        out += f"from ...core.stream import {prefix}Stream\n"
         out += f"from .models import {', '.join(used)}\n" if used else ""
         found = groups(self.service)
         for group, operations in found.items():
-            out += f"\n\nclass {pascal(group)}Api:\n    def __init__(self, transport: Transport) -> None:\n"
-            out += "        self._transport = transport\n" + "".join(self.operation(op) for op in operations)
-        out += f"\n\nclass {pascal(self.service.slug)}Api:\n"
+            out += f"\n\nclass {prefix}{pascal(group)}Api:\n    def __init__(self, transport: {prefix}Transport) -> None:\n"
+            out += "        self._transport = transport\n"
+            out += "".join(self.operation(op, asynchronous) for op in operations)
+        out += f"\n\nclass {prefix}{pascal(self.service.slug)}Api:\n"
         out += doc(f"Every documented {self.service.title} operation, grouped by resource.", "    ")
-        out += "\n    def __init__(self, transport: Transport) -> None:\n        self._transport = transport\n"
-        return out + "".join(f"        self.{ident(group)} = {pascal(group)}Api(transport)\n" for group in found)
+        out += f"\n    def __init__(self, transport: {prefix}Transport) -> None:\n        self._transport = transport\n"
+        return out + "".join(
+            f"        self.{ident(group)} = {prefix}{pascal(group)}Api(transport)\n" for group in found
+        )
 
 
 def refs(kind: Type | None) -> set[str]:
@@ -267,4 +275,5 @@ def emit(service: Service) -> dict[str, str]:
         "generated/__init__.py": f"# {header(service)}\n",
         "generated/models.py": emitter.models(),
         "generated/api.py": emitter.api(),
+        "generated/async_api.py": emitter.api(asynchronous=True),
     }
