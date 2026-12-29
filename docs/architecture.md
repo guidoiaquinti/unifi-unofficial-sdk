@@ -69,6 +69,10 @@ for the first release.
 in the jobs that decide what a package contains. It could not read a credential. The lock files pin every dependency by
 hash, and new versions are used only after seven days.
 
+Anybody with write access can publish. The rules ask for a pull request and passing checks, but not for an approval,
+because the only maintainer cannot approve their own pull requests, and a pull request can change the checks themselves.
+Before you give somebody else write access, require an approval. Contract updates then wait for one too.
+
 **Upstream text.** Contracts are untrusted, and packages are published without a review. `contract.py` and `ir.py`
 refuse paths and names with characters that could end a string, a comment or a line, and each emitter escapes what it
 writes. A contract that takes too long to process is an error.

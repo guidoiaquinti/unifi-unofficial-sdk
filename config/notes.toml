@@ -46,6 +46,14 @@ packages = ["go", "python", "rust", "typescript"]
 text = "Errors no longer contain the API key if the server repeats it in its answer."
 
 [[note]]
+packages = ["go", "python", "rust", "typescript"]
+text = "Errors no longer contain the API key if the server repeats it with escaped characters, for example `\\/`."
+
+[[note]]
+packages = ["go", "python"]
+text = "Errors no longer contain the API key if the server repeats it when it closes an event stream."
+
+[[note]]
 packages = ["typescript"]
 text = "Event streams stop reading while the program is busy. Before, waiting events could fill the memory."
 

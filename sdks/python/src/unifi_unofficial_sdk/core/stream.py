@@ -10,7 +10,7 @@ import threading
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from typing import TYPE_CHECKING, Any, Generic, Self, TypeVar
 
-from .errors import DecodeError, RequestTimeoutError, TransportError, UnifiError, api_error, reason
+from .errors import DecodeError, RequestTimeoutError, TransportError, UnifiError, api_error, hide_key, reason
 from .retry import RETRY_STATUSES, backoff
 
 if TYPE_CHECKING:
@@ -41,6 +41,7 @@ class Stream(Generic[T]):
     ) -> None:
         self._url = url
         self._options = _options(url, headers, context, timeout)
+        self._key = headers["X-API-Key"]
         self._retry = retry
         self._decode = decode
         self._socket: ClientConnection | None = None
@@ -64,14 +65,14 @@ class Stream(Generic[T]):
                 self._disconnect()
             if self._closed.is_set():
                 return
-            self._closed.wait(_delay(error, self._retry, failures))
+            self._closed.wait(_delay(error, self._retry, failures, self._key))
             failures += 1
 
     def _connect(self) -> ClientConnection:
         from websockets.exceptions import InvalidStatus
         from websockets.sync.client import ClientConnection, connect
 
-        key = self._options["additional_headers"]["X-API-Key"]
+        key = self._key
 
         class Connection(ClientConnection):
             def handshake(self, *args: Any, **kwargs: Any) -> None:
@@ -116,6 +117,7 @@ class AsyncStream(Generic[T]):
     ) -> None:
         self._url = url
         self._options = _options(url, headers, context, timeout)
+        self._key = headers["X-API-Key"]
         self._retry = retry
         self._decode = decode
         self._socket: AsyncClientConnection | None = None
@@ -139,7 +141,7 @@ class AsyncStream(Generic[T]):
                 await self._disconnect()
             if self._closed.is_set():
                 return
-            delay = _delay(error, self._retry, failures)
+            delay = _delay(error, self._retry, failures, self._key)
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._closed.wait(), delay)
             failures += 1
@@ -148,7 +150,7 @@ class AsyncStream(Generic[T]):
         from websockets.asyncio.client import ClientConnection, connect
         from websockets.exceptions import InvalidStatus
 
-        key = self._options["additional_headers"]["X-API-Key"]
+        key = self._key
 
         class Connection(ClientConnection):
             async def handshake(self, *args: Any, **kwargs: Any) -> None:
@@ -204,7 +206,7 @@ def _failures() -> tuple[type[Exception], ...]:
     return (_Refused, ConnectionClosed, InvalidHandshake, OSError)  # TimeoutError is an OSError.
 
 
-def _delay(cause: Exception, retry: RetryPolicy, failures: int) -> float:
+def _delay(cause: Exception, retry: RetryPolicy, failures: int, key: str) -> float:
     """How long to wait before connecting again. Raises the error if the stream has to end."""
     from websockets.exceptions import ConnectionClosed
 
@@ -217,7 +219,7 @@ def _delay(cause: Exception, retry: RetryPolicy, failures: int) -> float:
         case TransportError():
             error = cause
         case ConnectionClosed():
-            error = TransportError(f"the event stream was interrupted: {cause}")
+            error = TransportError(f"the event stream was interrupted: {hide_key(str(cause), key)}")
         case TimeoutError():
             error = RequestTimeoutError("the event stream did not open in time")
         case _:

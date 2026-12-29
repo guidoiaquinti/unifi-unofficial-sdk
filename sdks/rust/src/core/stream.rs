@@ -40,10 +40,10 @@ where
         if state.done {
             return None;
         }
-        let result = state
-            .next()
-            .await
-            .and_then(|data| serde_json::from_slice(&data).map_err(|error| Error::Decode(format!("event: {error}"))));
+        let result = state.next().await.and_then(|data| {
+            serde_json::from_slice(&data)
+                .map_err(|error| Error::Decode(format!("event: {}", state.transport.hide_key(&error.to_string()))))
+        });
         state.done = result.is_err();
         Some((result, state))
     })

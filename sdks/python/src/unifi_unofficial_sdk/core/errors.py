@@ -4,6 +4,7 @@ import datetime
 import email.utils
 import json
 import os
+import re
 import socket
 import ssl
 
@@ -93,12 +94,18 @@ def parse_retry_after(value: str | None) -> float | None:
     return max(0.0, (when - datetime.datetime.now(datetime.UTC)).total_seconds())
 
 
-def api_error(status: int, reason: str, retry_after: str | None, body: str, key: str) -> ApiError:
-    """Build the error for a response. Services name these fields differently, so each has a fallback.
+def hide_key(text: str, key: str) -> str:
+    """Remove the API key from what the server said, because programs log errors.
 
-    Programs log errors, so the API key is removed in case the server repeats it.
+    JSON can write each character in several ways.
     """
-    body = body.replace(key, "***")
+    codes = [f"{ord(char):02x}" for char in key]
+    return re.sub("".join(rf"(?:\\u00(?i:{code})|\\?\x{code})" for code in codes), "***", text)
+
+
+def api_error(status: int, reason: str, retry_after: str | None, body: str, key: str) -> ApiError:
+    """Build the error for a response. Services name these fields differently, so each has a fallback."""
+    reason, body = hide_key(reason, key), hide_key(body, key)
     try:
         data = json.loads(body)
     except ValueError:

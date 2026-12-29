@@ -269,7 +269,7 @@ impl Transport {
             Error::Decode(if page {
                 format!("{name}: the response is a web page, which a console sends if the application is not installed")
             } else {
-                format!("{name}: {error}")
+                format!("{name}: {}", self.hide_key(&error.to_string()))
             })
         })
     }
@@ -335,14 +335,28 @@ impl Transport {
         })
     }
 
-    /// Programs log errors, so the API key is removed in case the server repeats it.
+    /// Removes the API key from what the server said, because programs log errors.
+    pub(super) fn hide_key(&self, text: &str) -> String {
+        let key = String::from_utf8_lossy(self.key.as_bytes());
+        let (mut shown, mut rest) = (String::new(), text);
+        while let Some(next) = rest.chars().next() {
+            if let Some(after) = after_key(rest, &key) {
+                shown.push_str("***");
+                rest = after;
+            } else {
+                shown.push(next);
+                rest = &rest[next.len_utf8()..];
+            }
+        }
+        shown.replace(key.as_ref(), "***")
+    }
+
     async fn read_error(&self, response: reqwest::Response, request: &Request) -> Error {
         let status = response.status();
         let retry_after = header_text(&response, header::RETRY_AFTER);
         match response.bytes().await {
             Ok(content) => {
-                let key = String::from_utf8_lossy(self.key.as_bytes());
-                let content = String::from_utf8_lossy(&content).replace(key.as_ref(), "***");
+                let content = self.hide_key(&String::from_utf8_lossy(&content));
                 Error::Api(Box::new(api_error(status, retry_after, content.as_bytes())))
             }
             Err(error) => failure(&error, request),
@@ -374,6 +388,20 @@ fn cause(error: &reqwest::Error) -> String {
         inner = Some(next);
     }
     inner.map_or_else(|| "the request could not be completed".into(), ToString::to_string)
+}
+
+/// The text behind the API key, if it starts with it. JSON can write each character in several ways.
+fn after_key<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    key.chars().try_fold(text, |rest, char| {
+        let code = rest.strip_prefix("\\u").and_then(|rest| rest.split_at_checked(4));
+        match code {
+            Some((code, after)) if u32::from_str_radix(code, 16) == Ok(char.into()) => Some(after),
+            _ => rest
+                .strip_prefix('\\')
+                .and_then(|rest| rest.strip_prefix(char))
+                .or_else(|| rest.strip_prefix(char)),
+        }
+    })
 }
 
 fn header_text(response: &reqwest::Response, name: header::HeaderName) -> Option<String> {

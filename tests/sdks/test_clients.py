@@ -10,7 +10,7 @@ import tarfile
 import zipfile
 
 import pytest
-from mock_server import FLOOD, HOST, KEY, console_certificate, serve
+from mock_server import ESCAPED, FLOOD, HOST, KEY, console_certificate, serve
 from support import HERE, NODE, PYTHON, ROOT, cargo_env, run
 from unifi_sdks.config import load_packages
 from unifi_sdks.package import package
@@ -25,6 +25,9 @@ SCENARIOS = {
             "repeated-token",
             "unauthorized",
             "echoed-key",
+            "key-in-data",
+            "key-in-status",
+            ESCAPED,
             "forbidden",
             "rate-limited",
             "rate-limited-for-an-hour",
@@ -56,6 +59,8 @@ SCENARIOS = {
     "stream": {"action": "stream"},
     "stream-unauthorized": {"action": "stream"},
     "stream-echoed-key": {"action": "stream"},
+    "stream-key-in-reason": {"action": "stream"},
+    "stream-key-in-status": {"action": "stream"},
     "stream-endless-refusal": {"action": "stream", "timeoutMs": 700},
     "stream-flood": {"action": "stream-flood"},
     "stream-redirect": {"action": "stream"},
@@ -352,6 +357,11 @@ def test_the_api_key_is_never_shown(outcome):
     for name in ("echoed-key", "stream-echoed-key"):
         assert failure(results[name]) == api_failure("authentication", 401, "unauthorized"), name
         assert "no such key: ***" in results[name]["error"]["text"], name
+    assert "no such key: *** ***" in results[ESCAPED]["error"]["text"]
+    assert "u002D" not in results[ESCAPED]["error"]["body"]
+    for name in ("key-in-status", "stream-key-in-status"):
+        assert results[name]["error"]["kind"] == "authentication", name
+    assert failure(results["stream-key-in-reason"]) == {"kind": "transport"}
     assert results["get"]["debug"]
     assert KEY not in output
     assert "pass" not in json.dumps(results["url-with-password"])

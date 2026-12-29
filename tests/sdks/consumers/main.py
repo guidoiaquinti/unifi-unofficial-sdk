@@ -6,6 +6,7 @@ import ssl
 import sys
 import threading
 import time
+import traceback
 
 from unifi_unofficial_sdk.core import RetryPolicy
 from unifi_unofficial_sdk.core import errors as e
@@ -28,7 +29,10 @@ KINDS = [
 
 
 def describe(error):
-    result = {"kind": next(name for kind, name in KINDS if isinstance(error, kind)), "text": str(error)}
+    result = {
+        "kind": next(name for kind, name in KINDS if isinstance(error, kind)),
+        "text": "".join(traceback.format_exception(error)),
+    }
     if isinstance(error, e.ApiError):
         result |= {"status": error.status, "code": error.code, "traceId": error.trace_id, "body": error.body}
         result["retryAfter"] = error.retry_after
