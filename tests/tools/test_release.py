@@ -296,6 +296,17 @@ def test_results_of_an_older_version_verify_nothing(project):
     assert len(project.forge.issues()) == 1
 
 
+def test_the_title_of_a_release_names_the_language(project, monkeypatch):
+    """Three packages have the same name, and the name of the Go package is an address."""
+    titles, store = [], project.forge.store_files
+    monkeypatch.setattr(
+        project.forge, "store_files", lambda tag, title, files: (titles.append(title), store(tag, title, files))
+    )
+    for language in ("go", "typescript"):
+        project.release(language, START, first=True)
+    assert titles == ["Go 0.1.0", "TypeScript 0.1.0"]
+
+
 def test_a_crash_before_the_version_is_recorded_leaves_nothing_behind(project):
     """The files were stored, but the state branch does not know the version. The next run builds other bytes."""
     _, out = project.plan("python", START, first=True)

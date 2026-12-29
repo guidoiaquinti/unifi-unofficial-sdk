@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import gate as sdk_tests
-from .config import LANGUAGES, load_notes, load_packages, load_policy, load_services
+from .config import LANGUAGES, TITLES, load_notes, load_packages, load_policy, load_services
 from .diff import compare as compare_contracts
 from .errors import ToolError, explain
 from .forge import Forge
@@ -353,7 +353,7 @@ def record(
         raise ToolError(f"{release.tag}: no attestation for each file; see `attest-action` in release.yml")
     sums = prepared / language / SUMS
     sums.write_text("".join(f"{digest}  {name}\n" for name, digest in release.files.items()))
-    forge.store_files(release.tag, f"{release.name} {release.version}", [*files, *proofs, sums])
+    forge.store_files(release.tag, f"{TITLES[language]} {release.version}", [*files, *proofs, sums])
     release.published = release.verified = False
     state.save(release)
     forge.save_state(state.root, f"Start {release.tag}", "releases/")
