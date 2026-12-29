@@ -7,6 +7,7 @@ leftover files, and equal sources give equal packages.
 import hashlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import zipfile
@@ -32,7 +33,8 @@ def run(command: list[str], cwd: Path) -> str:
 
 
 def python(sdk: Path, out: Path) -> None:
-    run(["uv", "build", "--quiet", "--out-dir", str(out), "."], sdk)
+    # Without isolation, the build uses the locked tools of this environment. With it, uv would download the newest.
+    run(["uv", "build", "--quiet", "--no-build-isolation", "--python", sys.executable, "--out-dir", str(out), "."], sdk)
     (out / ".gitignore").unlink(missing_ok=True)
 
 
