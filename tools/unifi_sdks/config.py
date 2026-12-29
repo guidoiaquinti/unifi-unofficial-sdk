@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 # Debug information and incremental state are never used by checks, and they take gigabytes.
 CARGO_SETTINGS = {"CARGO_BUILD_JOBS": "4", "CARGO_INCREMENTAL": "0", "CARGO_PROFILE_DEV_DEBUG": "0"}
 
-LANGUAGES = ("go", "python", "rust", "typescript")
+TITLES = {"go": "Go", "python": "Python", "rust": "Rust", "typescript": "TypeScript"}
+LANGUAGES = tuple(TITLES)
 
 
 def without_token() -> dict[str, str]:
