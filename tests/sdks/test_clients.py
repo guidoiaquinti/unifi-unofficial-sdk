@@ -79,7 +79,9 @@ SCENARIOS = {
 def python(work, files, stdin, *arguments):
     wheel = next(path for path in files if path.suffix == ".whl")
     run(["uv", "venv", "--quiet", "--python", PYTHON, "venv"], work)
-    run(["uv", "pip", "install", "--quiet", "--python", "venv", wheel], work)
+    # A release runs this test next to the build, so it must not run anything that is not locked.
+    run(["uv", "export", "--quiet", "--locked", "--output-file", work / "locked.txt"], ROOT)
+    run(["uv", "pip", "install", "--quiet", "--python", "venv", "--constraints", "locked.txt", wheel], work)
     return run([work / "venv/bin/python", "-I", HERE / "consumers/main.py", *arguments], work, stdin=stdin)
 
 
