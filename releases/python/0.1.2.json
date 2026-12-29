@@ -35,5 +35,5 @@
   },
   "notes": "## 0.1.2 (2026-12-29)\n\n### SDK\n\n- Connection errors say what went wrong, for example that a certificate is not trusted.\n- Iterators over whole lists ask for the largest page the API allows, so they send up to eight times fewer requests.\n- Closing an event stream works while it is connecting or waiting to connect again.\n- Needs `websockets` 15 or later, so that event streams notice a lost console.\n- Event streams no longer follow redirects, which could send the API key to another host.\n- Every client has an asynchronous twin, for example `AsyncNetwork`, for programs that use `asyncio`.\n- Errors no longer contain the API key if the server repeats it in its answer.\n\nUnchanged services: InnerSpace v1.3.23, Mobility v1.0.0, Network v11.1.65, Protect v7.4.119, Site Manager v1.0.0.\n",
   "published": true,
-  "verified": false
+  "verified": true
 }

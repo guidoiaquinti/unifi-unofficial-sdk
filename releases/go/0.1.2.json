@@ -34,5 +34,5 @@
   },
   "notes": "## 0.1.2 (2026-12-29)\n\n### SDK\n\n- Connection errors say what went wrong, for example that a certificate is not trusted.\n- Iterators over whole lists ask for the largest page the API allows, so they send up to eight times fewer requests.\n- Creating a client no longer panics when the program replaced `http.DefaultTransport`.\n- A `RetryPolicy` with only `MaxRetries` waits between attempts, with the default delays.\n- Errors no longer contain the API key if the server repeats it in its answer.\n\nUnchanged services: InnerSpace v1.3.23, Mobility v1.0.0, Network v11.1.65, Protect v7.4.119, Site Manager v1.0.0.\n",
   "published": true,
-  "verified": false
+  "verified": true
 }
