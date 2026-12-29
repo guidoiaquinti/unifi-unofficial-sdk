@@ -2,6 +2,7 @@
 
 import json
 import ssl
+import struct
 import subprocess
 import threading
 import time
@@ -15,7 +16,13 @@ from urllib.parse import parse_qsl
 from case_server import accept_websocket, send_text
 
 KEY = "test-key-"
+ESCAPED = 'escaped-key/=+"\\'  # JSON can write each of these characters, and all others, in more than one way.
 HOST = {"id": "h1", "type": "console", "futureField": {"nested": [1, None]}, "ipAddress": "192.0.2.1"}
+
+
+def complaint(scenario):
+    """What a careless server says about a key. The key must not get into a log."""
+    return f"no such key: {KEY}{scenario}"
 
 
 def page(*ids, **extra):
@@ -66,7 +73,19 @@ def respond(scenario, number, query):
         case "unauthorized":
             return error(401, "unauthorized", "bad key")
         case "echoed-key":
-            return error(401, "unauthorized", f"no such key: {KEY}{scenario}")
+            return error(401, "unauthorized", complaint(scenario))
+        case "key-in-status":
+            return 401, {}, ""
+        case "key-in-data":
+            return 200, {}, {"data": complaint(scenario)}
+        case scenario if scenario == ESCAPED:
+            unicode = "".join(f"\\u{ord(char):04X}" for char in KEY + scenario)
+            short = json.dumps(KEY + scenario)[1:-1].replace("/", "\\/")
+            return (
+                401,
+                {},
+                f'{{"code": "unauthorized", "message": "no such key: {unicode} {short}", "traceId": "trace-1"}}',
+            )
         case "forbidden":
             return error(403, 403, "not yours")
         case "missing":
@@ -106,7 +125,9 @@ def respond_stream(handler, scenario, number):
     if scenario == "stream-unauthorized":
         return error(401, "unauthorized", "bad key")
     if scenario == "stream-echoed-key":
-        return error(401, "unauthorized", f"no such key: {KEY}{scenario}")
+        return error(401, "unauthorized", complaint(scenario))
+    if scenario == "stream-key-in-status":
+        return 401, {}, ""
     if scenario == "stream-redirect":
         return 302, {"Location": "/stolen"}, ""
     request = handler.server.requests[scenario][-1]
@@ -116,6 +137,10 @@ def respond_stream(handler, scenario, number):
         time.sleep(0.6)  # The client stops the stream before this.
     try:
         accept_websocket(handler)
+        if scenario == "stream-key-in-reason":
+            reason = struct.pack("!H", 1008) + complaint(scenario).encode()
+            handler.wfile.write(bytes([0x88, len(reason)]) + reason)
+            return None
         if scenario == "stream-flood":
             message, request["sent"] = json.dumps({"type": "add", "item": {"id": "x" * 65_000}}).encode(), 0
             while request["sent"] < FLOOD:
@@ -175,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
         status, headers, content = response
         data = (content if isinstance(content, str) else json.dumps(content)).encode()
         try:
-            self.send_response(status)
+            self.send_response(status, complaint(scenario) if scenario.endswith("key-in-status") else None)
             for name, value in headers.items():
                 self.send_header(name, value)
             self.send_header("Content-Type", "text/html" if content == HTML else "application/json")

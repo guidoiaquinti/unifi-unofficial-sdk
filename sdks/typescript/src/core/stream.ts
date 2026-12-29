@@ -1,6 +1,6 @@
 import { UnifiError, apiError } from "./errors.js";
 import { RETRY_STATUSES, type StreamTarget, type Transport, sleep } from "./http.js";
-import { reason } from "./reason.js";
+import { hideKey, reason } from "./reason.js";
 
 const MAX_MESSAGE = 16 * 1024 * 1024;
 const KEEP_ALIVE = 30_000;
@@ -104,9 +104,10 @@ async function* connect(target: StreamTarget, signal?: AbortSignal): AsyncGenera
     const chunks: Buffer[] = [];
     const status = response.statusCode ?? 0;
     const done = () => {
-      const text = Buffer.concat(chunks).toString().replaceAll(target.headers["X-API-Key"]!, "***");
+      const hide = (text: string) => hideKey(text, target.headers["X-API-Key"]!);
       const retryAfter = response.headers["retry-after"] ?? null;
-      const error = apiError(status, response.statusMessage ?? "", retryAfter, text);
+      const text = hide(Buffer.concat(chunks).toString());
+      const error = apiError(status, hide(response.statusMessage ?? ""), retryAfter, text);
       finish(new Refused(error, RETRY_STATUSES.has(status)));
     };
     response.on("data", (chunk: Buffer) => chunks.push(chunk));

@@ -86,6 +86,11 @@ func receive(ctx context.Context, t *Transport, r *Request, handle func([]byte) 
 	for {
 		_, data, err := socket.Read(ctx)
 		if err != nil {
+			var closed websocket.CloseError
+			if errors.As(err, &closed) {
+				closed.Reason = hideKey(closed.Reason, t.key())
+				err = closed
+			}
 			return fmt.Errorf("%w: the event stream was interrupted: %w", ErrTransport, err)
 		}
 		if more, err := handle(data); err != nil || !more {

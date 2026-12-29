@@ -429,11 +429,20 @@ func cause(err error) error {
 	return err
 }
 
-// apiError removes the API key in case the server repeats it, because programs log errors.
-func apiError(response *http.Response, content []byte, key string) error {
-	content = bytes.ReplaceAll(content, []byte(key), []byte("***"))
+// hideKey removes the API key from what the server said, because programs log errors. JSON can write each
+// character in several ways.
+func hideKey(text, key string) string {
+	var pattern strings.Builder
+	for _, char := range []byte(key) {
+		fmt.Fprintf(&pattern, `(?:\\u00(?i:%02[1]x)|\\?\x%02[1]x)`, char)
+	}
+	return regexp.MustCompile(pattern.String()).ReplaceAllString(text, "***")
+}
+
+func apiError(response *http.Response, body []byte, key string) error {
+	content := hideKey(string(body), key)
 	var data map[string]any
-	_ = json.Unmarshal(content, &data)
+	_ = json.Unmarshal([]byte(content), &data)
 	text := func(names ...string) string {
 		for _, name := range names {
 			switch value := data[name].(type) {
@@ -453,7 +462,7 @@ func apiError(response *http.Response, content []byte, key string) error {
 		Code:       text("code", "name"),
 		TraceID:    text("traceId", "requestId"),
 		RetryAfter: retryAfter(response.Header.Get("Retry-After")),
-		Body:       string(content[:min(len(content), 4096)]),
+		Body:       content[:min(len(content), 4096)],
 	}
 	if failure.Message == "" {
 		failure.Message = http.StatusText(response.StatusCode)
