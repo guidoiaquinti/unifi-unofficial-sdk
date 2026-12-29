@@ -1,0 +1,38 @@
+{
+  "language": "rust",
+  "name": "unifi-unofficial-sdk",
+  "version": "0.1.2",
+  "previous": "0.1.1",
+  "severity": "fix",
+  "created": "2026-12-29T07:53:25+00:00",
+  "commit": "df810ef4f608d7af4bda15e16d077a1d65d45bf6",
+  "fingerprint": "91c31ef9e2b7214249d67eb4ff7d9222472c292b33f2a7424b9ca8bf137a91e8",
+  "contracts": {
+    "innerspace": {
+      "sha256": "537a2c7620eaad80e13eeb23c983a9a1981fc32946e615e6055ecbb6abd9add3",
+      "version": "v1.3.23"
+    },
+    "mobility": {
+      "sha256": "a82ffea0e14ee9b3bba342c9723b931d354d0a50477f2e24786faa1085677e1d",
+      "version": "v1.0.0"
+    },
+    "network": {
+      "sha256": "3fd67953a10915da26e6d6b9f2ce82a719fe6a00cff95e9d121478b378054b84",
+      "version": "v11.1.65"
+    },
+    "protect": {
+      "sha256": "2126c05c89968e1ae49eac6d93b48b8ae5c57eccb5f6a9901baa7ce502014a76",
+      "version": "v7.4.119"
+    },
+    "site-manager": {
+      "sha256": "bd780d49e00ddd114871e69ec1cabdd31c2fd2963a37386be0a1f9809d25ac7a",
+      "version": "v1.0.0"
+    }
+  },
+  "files": {
+    "unifi-unofficial-sdk-0.1.2.crate": "b4cb597623fec2dfbd8dfc963aaf06e48ceec5ee85de49aa27e82901ede4f00f"
+  },
+  "notes": "## 0.1.2 (2026-12-29)\n\n### SDK\n\n- Decimals keep their exact value. Before, about one in ten long ones changed in the last digit.\n- Connection errors say what went wrong, for example that a certificate is not trusted.\n- Iterators over whole lists ask for the largest page the API allows, so they send up to eight times fewer requests.\n- Errors no longer contain the API key if the server repeats it in its answer.\n\nUnchanged services: InnerSpace v1.3.23, Mobility v1.0.0, Network v11.1.65, Protect v7.4.119, Site Manager v1.0.0.\n",
+  "published": false,
+  "verified": false
+}
