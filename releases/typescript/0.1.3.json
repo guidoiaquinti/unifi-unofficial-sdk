@@ -1,0 +1,38 @@
+{
+  "language": "typescript",
+  "name": "unifi-unofficial-sdk",
+  "version": "0.1.3",
+  "previous": "0.1.2",
+  "severity": "fix",
+  "created": "2026-12-30T14:48:02+00:00",
+  "commit": "743aaaa9c084f2db02b360e2c312b24600007387",
+  "fingerprint": "d5a7cd18940ad783dda9de4ec3132401bbcb9f97977c0edc192aa5b0f4bfa2a3",
+  "contracts": {
+    "innerspace": {
+      "sha256": "537a2c7620eaad80e13eeb23c983a9a1981fc32946e615e6055ecbb6abd9add3",
+      "version": "v1.3.23"
+    },
+    "mobility": {
+      "sha256": "a82ffea0e14ee9b3bba342c9723b931d354d0a50477f2e24786faa1085677e1d",
+      "version": "v1.0.0"
+    },
+    "network": {
+      "sha256": "3fd67953a10915da26e6d6b9f2ce82a719fe6a00cff95e9d121478b378054b84",
+      "version": "v11.1.65"
+    },
+    "protect": {
+      "sha256": "2126c05c89968e1ae49eac6d93b48b8ae5c57eccb5f6a9901baa7ce502014a76",
+      "version": "v7.4.119"
+    },
+    "site-manager": {
+      "sha256": "bd780d49e00ddd114871e69ec1cabdd31c2fd2963a37386be0a1f9809d25ac7a",
+      "version": "v1.0.0"
+    }
+  },
+  "files": {
+    "unifi-unofficial-sdk-0.1.3.tgz": "b4ab16e19131085b31476d0a20163251f075cad56a2d80680ee465112cb87cfb"
+  },
+  "notes": "## 0.1.3 (2026-12-30)\n\n### SDK\n\n- Errors no longer contain the API key if the server repeats it with escaped characters, for example `\\/`.\n\nUnchanged services: InnerSpace v1.3.23, Mobility v1.0.0, Network v11.1.65, Protect v7.4.119, Site Manager v1.0.0.\n",
+  "published": false,
+  "verified": false
+}
