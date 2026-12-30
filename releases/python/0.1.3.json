@@ -1,0 +1,39 @@
+{
+  "language": "python",
+  "name": "unifi-unofficial-sdk",
+  "version": "0.1.3",
+  "previous": "0.1.2",
+  "severity": "fix",
+  "created": "2026-12-30T14:48:02+00:00",
+  "commit": "743aaaa9c084f2db02b360e2c312b24600007387",
+  "fingerprint": "e19d00c8e4c7916e4f9452423cc071138c59958695656e88eeb1034ad6beb10a",
+  "contracts": {
+    "innerspace": {
+      "sha256": "537a2c7620eaad80e13eeb23c983a9a1981fc32946e615e6055ecbb6abd9add3",
+      "version": "v1.3.23"
+    },
+    "mobility": {
+      "sha256": "a82ffea0e14ee9b3bba342c9723b931d354d0a50477f2e24786faa1085677e1d",
+      "version": "v1.0.0"
+    },
+    "network": {
+      "sha256": "3fd67953a10915da26e6d6b9f2ce82a719fe6a00cff95e9d121478b378054b84",
+      "version": "v11.1.65"
+    },
+    "protect": {
+      "sha256": "2126c05c89968e1ae49eac6d93b48b8ae5c57eccb5f6a9901baa7ce502014a76",
+      "version": "v7.4.119"
+    },
+    "site-manager": {
+      "sha256": "bd780d49e00ddd114871e69ec1cabdd31c2fd2963a37386be0a1f9809d25ac7a",
+      "version": "v1.0.0"
+    }
+  },
+  "files": {
+    "unifi_unofficial_sdk-0.1.3-py3-none-any.whl": "b2cfef9f74049d8971f934f3f60a88638c41f03490aec391103790b6163c64f5",
+    "unifi_unofficial_sdk-0.1.3.tar.gz": "c1d1cb10fd76a9aa282f0b8d36c892a950079fba0210ba5749319c45cf7d0cfa"
+  },
+  "notes": "## 0.1.3 (2026-12-30)\n\n### SDK\n\n- Errors no longer contain the API key if the server repeats it with escaped characters, for example `\\/`.\n- Errors no longer contain the API key if the server repeats it when it closes an event stream.\n\nUnchanged services: InnerSpace v1.3.23, Mobility v1.0.0, Network v11.1.65, Protect v7.4.119, Site Manager v1.0.0.\n",
+  "published": false,
+  "verified": false
+}
