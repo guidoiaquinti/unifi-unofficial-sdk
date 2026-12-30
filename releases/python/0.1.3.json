@@ -34,6 +34,6 @@
     "unifi_unofficial_sdk-0.1.3.tar.gz": "c1d1cb10fd76a9aa282f0b8d36c892a950079fba0210ba5749319c45cf7d0cfa"
   },
   "notes": "## 0.1.3 (2026-12-30)\n\n### SDK\n\n- Errors no longer contain the API key if the server repeats it with escaped characters, for example `\\/`.\n- Errors no longer contain the API key if the server repeats it when it closes an event stream.\n\nUnchanged services: InnerSpace v1.3.23, Mobility v1.0.0, Network v11.1.65, Protect v7.4.119, Site Manager v1.0.0.\n",
-  "published": false,
+  "published": true,
   "verified": false
 }
