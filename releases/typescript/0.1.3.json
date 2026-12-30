@@ -34,5 +34,5 @@
   },
   "notes": "## 0.1.3 (2026-12-30)\n\n### SDK\n\n- Errors no longer contain the API key if the server repeats it with escaped characters, for example `\\/`.\n\nUnchanged services: InnerSpace v1.3.23, Mobility v1.0.0, Network v11.1.65, Protect v7.4.119, Site Manager v1.0.0.\n",
   "published": true,
-  "verified": false
+  "verified": true
 }
